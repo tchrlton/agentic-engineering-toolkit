@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.codex/auth.json)",
+      "Bash(git * --hard*)",
+      "PowerShell(git * --hard*)",
+      "Bash(git clean *)",
+      "PowerShell(git clean *)",
+      "Bash(git stash drop *)",
+      "PowerShell(git stash drop *)",
+      "Bash(git stash clear*)",
+      "PowerShell(git stash clear*)",
+      "Bash(git checkout -- *)",
+      "PowerShell(git checkout -- *)",
+      "PowerShell(Remove-Item * -Recurse*)"
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "modules": {
+    "workflow": {
+      "scope": "home",
+      "about": "On-demand guides: playbook, models, verification, PRs, context",
+      "files": [{ "from": "workflow", "to": ".agent-workflow", "seed": ["SESSION-LEARNINGS.md"] }]
+    },
+    "instructions": {
+      "scope": "home",
+      "about": "Short personal defaults that point to the guides",
+      "claude": [{ "from": "instructions/global.md", "to": ".claude/CLAUDE.md", "seed": true }],
+      "codex": [{ "from": "instructions/global.md", "to": ".codex/AGENTS.md", "seed": true }]
+    },
+    "roles": {
+      "scope": "home",
+      "about": "Five named subagents with pinned models, plus a guard hook for Claude",
+      "claude": [
+        { "from": "roles/claude", "to": ".claude/agents" },
+        { "from": "roles/hooks/subagent-guard.mjs", "to": ".claude/hooks/subagent-guard.mjs" }
+      ],
+      "codex": [{ "from": "roles/codex", "to": ".codex/agents" }]
+    },
+    "starter": {
+      "scope": "project",
+      "about": "AGENTS.md, CLAUDE.md, docs index, handoff, decisions, PR template",
+      "files": [{ "from": "starter", "to": ".", "seed": true }]
+    },
+    "tools": {
+      "scope": "project",
+      "about": "Command summaries, checkpoints, pre-PR gate, guarded merge, port and lock helpers",
+      "files": [
+        { "from": "tools", "to": "tools/agent", "skip": ["agent-tools.json"] },
+        { "from": "tools/agent-tools.json", "to": "agent-tools.json", "seed": true }
+      ]
+    },
+    "guardrails": {
+      "scope": "project",
+      "about": "Deny rules, REVIEW.md and an optional Stop hook for Claude Code",
+      "files": [
+        { "from": "guardrails/REVIEW.md", "to": "REVIEW.md", "seed": true },
+        { "from": "guardrails/.claude/settings.json", "to": ".claude/settings.json", "seed": true },
+        { "from": "guardrails/.claude/hooks", "to": ".claude/hooks" }
+      ]
+    }
+  },
+  "skills": {
+    "architect": { "from": "skills/architect", "about": "Explore design choices and capture an architecture brief" },
+    "handoff": { "from": "skills/handoff", "about": "Package context and dispatch authorized work" },
+    "verify": { "from": "skills/verify", "about": "Run the project the way a user would. Fill in the steps", "seed": true },
+    "land-pr": { "from": "skills/land-pr", "about": "Merge an authorized PR safely. Needs the tools module" },
+    "html-visualization": { "from": "skills/html-visualization", "about": "Self-contained interactive explanations" },
+    "adhd": { "from": "skills/adhd", "about": "Two-perspective ideation, only when asked" }
+  },
+  "packs": {
+    "gamedev": { "from": "packs/gamedev/skills", "prefix": "gamedev-craft-", "about": "GameDev Craft specialists" }
+  }
+}

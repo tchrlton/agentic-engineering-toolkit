@@ -1,0 +1,14 @@
+# Decisions
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-22 | Group folders by where files get installed | You can see what a folder is for, and the installer stays a plain copy |
+| 2026-12-22 | Copy files instead of using symlinks, submodules or a package | Projects stay self-contained, and each can adapt its copy |
+| 2026-12-22 | `CLAUDE.md` imports `AGENTS.md` | One set of project rules for both clients, with nothing to keep in sync |
+| 2026-12-22 | One personal instruction file for both clients | The two versions differed only in model names, which belong in model routing |
+| 2026-12-22 | Generate the guide from the Markdown | The earlier guide was patched HTML and had to be updated separately |
+| 2026-12-22 | Game skills are an optional pack | The core has to suit any project |
+| 2026-12-22 | CI runs only when started by hand | Matches the local-first workflow. `npm test` is the gate |
+| 2026-12-22 | Bundle the brief with architect and keep handoff independent | Exploration works without a task service, and existing decisions can be handed off without repeating discovery |
+| 2026-12-22 | Generate the interactive field guide and its copyable text together | One offline file keeps the reader, exported Markdown and repository instructions in sync |
+| 2026-12-22 | Keep the public guide independent of personal documents | Readers can follow the bundled resource directory without requesting access to a private workspace |

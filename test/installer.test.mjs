@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { install, loadModules, plan } from "../bin/toolkit.mjs";
+
+const made = [];
+const temp = () => (made.push(mkdtempSync(join(tmpdir(), "toolkit-"))), made.at(-1));
+after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+const both = ["claude", "codex"];
+const cli = (args, env = {}) => spawnSync(process.execPath, ["bin/toolkit.mjs", ...args], { encoding: "utf8", env: { ...process.env, ...env } });
+
+test("every module installs into an empty target, then audits clean", () => {
+  const modules = loadModules();
+  for (const home of [true, false]) {
+    const target = temp();
+    const names = Object.keys(modules).filter((n) => (modules[n].scope === "home") === home);
+    const make = () => plan({ target, names, clients: both, home });
+    assert.ok(make().every((f) => f.state === "missing"));
+    install(target, make());
+    assert.ok(make().every((f) => f.state === "same"));
+  }
+});
+
+test("a changed file blocks the whole install, and --replace keeps a backup", () => {
+  const target = temp();
+  mkdirSync(join(target, "tools/agent"), { recursive: true });
+  writeFileSync(join(target, "tools/agent/brief.mjs"), "mine");
+  const make = () => plan({ target, names: ["tools"], clients: both });
+  assert.throws(() => install(target, make()), /Nothing written/);
+  assert.deepEqual(readdirSync(join(target, "tools/agent")), ["brief.mjs"]);
+  const backup = install(target, make(), { replace: true });
+  assert.equal(readFileSync(join(backup, "tools/agent/brief.mjs"), "utf8"), "mine");
+  assert.ok(make().every((f) => f.state === "same"));
+});
+
+test("files that belong to the user are never overwritten, even with --replace", () => {
+  const target = temp();
+  writeFileSync(join(target, "AGENTS.md"), "my rules");
+  install(target, plan({ target, names: ["starter"], clients: both }), { replace: true });
+  assert.equal(readFileSync(join(target, "AGENTS.md"), "utf8"), "my rules");
+  assert.ok(existsSync(join(target, "docs/handoffs/CURRENT.md")));
+});
+
+test("Windows line endings do not count as a change", () => {
+  const target = temp();
+  install(target, plan({ target, names: ["tools"], clients: both }));
+  const file = join(target, "tools/agent/focus.mjs");
+  writeFileSync(file, readFileSync(file, "utf8").replaceAll("\n", "\r\n"));
+  assert.ok(plan({ target, names: ["tools"], clients: both }).every((f) => f.state === "same"));
+});
+
+test("each client gets the decision template and the bundled skills' license notices", () => {
+  const target = temp();
+  const names = ["skill/architect", "skill/handoff", "skill/adhd", "gamedev/controls"];
+  install(target, plan({ target, names, clients: both }));
+  for (const client of [".claude", ".agents"]) {
+    for (const [from, to] of [
+      ["skills", "architect/assets/architecture-brief.md"],
+      ["skills", "handoff/SKILL.md"],
+      ["skills", "adhd/LICENSE"],
+      ["packs/gamedev/skills", "gamedev-craft-controls/LICENSE"],
+    ]) {
+      assert.deepEqual(readFileSync(join(target, client, "skills", to)), readFileSync(join(from, to)));
+    }
+  }
+});
+
+test("--client limits the destinations", () => {
+  const paths = plan({ target: temp(), names: ["skill/adhd"], clients: ["codex"] }).map((f) => f.to);
+  assert.ok(paths.length && paths.every((p) => p.startsWith(".agents/")));
+});
+
+test("the command line installs to home, resolves the hook path and refuses mistakes", () => {
+  const home = temp();
+  const env = { HOME: home, USERPROFILE: home };
+  const done = cli(["install", "home", "roles"], env);
+  assert.equal(done.status, 0, done.stderr);
+  const role = readFileSync(join(home, ".claude/agents/specialist.md"), "utf8");
+  const hook = /node "([^"]+)"/.exec(role)[1];
+  assert.ok(existsSync(hook), hook);
+  assert.equal(cli(["audit", "home", "roles"], env).status, 0);
+  assert.equal(cli(["install", "home", "starter"], env).status, 2);
+  assert.equal(cli(["install", home, "starter"], env).status, 2);
+  assert.equal(cli(["install", ".", "starter"], env).status, 2);
+  assert.equal(cli(["preview", temp(), "nope"], env).status, 2);
+  assert.equal(cli(["audit", temp(), "starter"], env).status, 1);
+});

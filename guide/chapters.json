@@ -1,0 +1,22 @@
+[
+  { "group": "Toolkit", "title": "Getting started", "file": "docs/getting-started.md" },
+  { "group": "Toolkit", "title": "Project tools", "file": "tools/README.md" },
+  { "group": "Toolkit", "title": "Prompts", "folder": "prompts" },
+  { "group": "Toolkit", "title": "Evaluating a skill", "file": "docs/evaluating-skills.md" },
+  { "group": "Workflow", "title": "Playbook", "file": "workflow/PLAYBOOK.md" },
+  { "group": "Workflow", "title": "Architecture exploration", "file": "skills/architect/SKILL.md" },
+  { "group": "Workflow", "title": "Architecture brief", "file": "skills/architect/assets/architecture-brief.md" },
+  { "group": "Workflow", "title": "Handoff", "file": "skills/handoff/SKILL.md" },
+  { "group": "Workflow", "title": "Model routing", "file": "workflow/MODEL-ROUTING.md" },
+  { "group": "Workflow", "title": "Coordination", "file": "workflow/COORDINATION.md" },
+  { "group": "Workflow", "title": "Verification", "file": "workflow/VERIFICATION.md" },
+  { "group": "Workflow", "title": "Pull requests", "file": "workflow/PULL-REQUESTS.md" },
+  { "group": "Workflow", "title": "Guardrails", "file": "workflow/GUARDRAILS.md" },
+  { "group": "Workflow", "title": "Context and usage", "file": "workflow/CONTEXT.md" },
+  { "group": "Workflow", "title": "Session closeout", "file": "workflow/SESSION-LEARNINGS.md" },
+  { "group": "Reference", "title": "T3 Code", "file": "docs/t3-code.md" },
+  { "group": "Reference", "title": "Game development pack", "file": "packs/gamedev/README.md" },
+  { "group": "Reference", "title": "Case studies", "file": "docs/case-studies.md" },
+  { "group": "Reference", "title": "Resources", "file": "workflow/RESOURCES.md" },
+  { "group": "Reference", "title": "Roadmap", "file": "docs/roadmap.md" }
+]

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Pinned copies: hashes must survive checkout.
+packs/gamedev/skills/** -text
+guide/index.html linguist-generated

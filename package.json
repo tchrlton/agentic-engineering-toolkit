@@ -1,0 +1,14 @@
+{
+  "name": "agent-engineering-toolkit",
+  "version": "0.1.0",
+  "description": "Reusable guides, roles, skills, scripts and templates for working with coding agents in any repository",
+  "private": true,
+  "type": "module",
+  "bin": { "toolkit": "bin/toolkit.mjs" },
+  "scripts": {
+    "toolkit": "node bin/toolkit.mjs",
+    "guide": "node guide/build.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" }
+}

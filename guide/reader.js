@@ -1,0 +1,171 @@
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const articles = [...document.querySelectorAll("article")];
+  const links = [...document.querySelectorAll("nav a")];
+  const query = $("#query"), results = $("#results"), select = $("select");
+  const sources = JSON.parse($("#sources").textContent);
+  const pager = $(".pager"), manual = $(".manual");
+  const markdown = parts => parts.map(([, md]) => md.trimEnd()).join("\n\n");
+  function copyButton(label, value) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.dataset.copy = value;
+    return button;
+  }
+  articles.forEach((article, index) => {
+    const tools = document.createElement("div");
+    tools.className = "tools";
+    tools.textContent = article.querySelector(".group").textContent + "  /  " + (index + 1) + " of " + articles.length;
+    tools.append(copyButton("Copy chapter", "chapter"));
+    article.prepend(tools);
+    sources[article.id].forEach(([file], i) => {
+      const button = copyButton(file, "path");
+      button.className = "path";
+      button.title = "Copy repository path";
+      button.setAttribute("aria-label", "Copy path " + file);
+      const container = i ? article.querySelectorAll("section")[i - 1] : article;
+      container.querySelector("h1,h2").after(button);
+    });
+  });
+
+  // Keep interactive fields local to this page and derive their labels from the guide.
+  const list = $("#getting-started ol");
+  if (list) {
+    list.className = "checklist";
+    for (const item of list.children) {
+      const label = document.createElement("label"), box = document.createElement("input");
+      box.type = "checkbox";
+      label.append(box, ...item.childNodes);
+      item.append(label);
+    }
+  }
+  const library = $("#resources");
+  const filter = document.createElement("input");
+  filter.type = "search";
+  filter.placeholder = "Filter resources by author, tool or topic";
+  filter.setAttribute("aria-label", filter.placeholder);
+  filter.className = "filter";
+  const total = document.createElement("span");
+  total.className = "label";
+  total.setAttribute("role", "status");
+  library.querySelector("h2").before(filter, total);
+  filter.oninput = () => {
+    const term = filter.value.toLowerCase().trim();
+    let matches = 0;
+    for (const list of library.querySelectorAll("ul")) {
+      const heading = list.previousElementSibling;
+      for (const el of list.children) {
+        const content = [heading.textContent, el.textContent, el.querySelector("a")?.href].join(" ");
+        el.hidden = !content.toLowerCase().includes(term);
+        if (!el.hidden) matches++;
+      }
+      list.hidden = !list.querySelector("li:not([hidden])");
+      if (heading.matches("h2")) heading.hidden = list.hidden;
+    }
+    total.textContent = term ? matches + (matches === 1 ? " result" : " results") : "";
+  };
+
+  const trials = $("#evaluating-a-skill table");
+  for (const row of trials.tBodies[0].rows) {
+    for (const cell of [...row.cells].slice(1)) {
+      const field = document.createElement("textarea");
+      field.rows = 1;
+      field.setAttribute("aria-label", row.cells[0].textContent + ", " + cell.dataset.label);
+      cell.append(field);
+    }
+  }
+  trials.parentElement.after(copyButton("Copy trial results", "trials"));
+  for (const a of links) select.add(new Option(a.textContent, a.hash));
+  function show(focus) {
+    let id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch { id = ""; }
+    const current = articles.find((a) => a.id === id.split("/")[0]) || articles[0];
+    results.hidden = true;
+    pager.hidden = false;
+    const index = articles.indexOf(current);
+    [...pager.children].forEach((a, i) => {
+      const dest = links[index + (i ? 1 : -1)];
+      a.hidden = !dest;
+      if (dest) {
+        a.href = dest.hash;
+        a.textContent = i ? dest.textContent + " →" : "← " + dest.textContent;
+      }
+    });
+    if (current === library && filter.value) { filter.value = ""; filter.oninput(); }
+    for (const a of articles) a.hidden = a !== current;
+    for (const a of links) a.hash === "#" + current.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    select.value = "#" + current.id;
+    const target = id.includes("/") && document.getElementById(id);
+    if (target) target.scrollIntoView();
+    else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
+  }
+  function search() {
+    const term = query.value.trim().toLowerCase();
+    if (!term) return show(false);
+    for (const a of articles) a.hidden = true;
+    results.hidden = false;
+    pager.hidden = true;
+    results.replaceChildren();
+    // One result per matching block, grouped by chapter order.
+    let count = 0;
+    for (const a of articles) {
+      let heading = a.querySelector("h1").textContent, anchor = a.id, shown = 0;
+      for (const el of a.querySelectorAll("h1,h2,h3,p:not(.group),li,tr,pre,.path")) {
+        if (/^H/.test(el.tagName)) { heading = el.textContent; anchor = el.id || a.id; }
+        const text = [...(el.cells || [el])].map((c) => c.textContent).join(" · ").replace(/\s+/g, " ");
+        const at = text.toLowerCase().indexOf(term);
+        if (at < 0) continue;
+        count++;
+        if (++shown > 5) continue;
+        const link = document.createElement("a"), detail = document.createElement("span");
+        const chapter = a.querySelector("h1").textContent;
+        link.href = "#" + anchor;
+        link.textContent = chapter === heading ? chapter : chapter + ": " + heading;
+        detail.textContent = (at > 60 ? "…" : "") + text.slice(Math.max(0, at - 60), at + 140);
+        link.append(detail);
+        results.append(link);
+      }
+    }
+    const summary = document.createElement("p");
+    summary.setAttribute("role", "status");
+    summary.textContent = count ? count + (count === 1 ? " match" : " matches") : "No matches. Try a shorter phrase.";
+    results.prepend(summary);
+  }
+  addEventListener("hashchange", () => { query.value = ""; show(true); });
+  // A result can point at the page already in the address bar, which fires no hashchange.
+  document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')?.hash === location.hash) { query.value = ""; show(true); } });
+  query.addEventListener("input", search);
+  query.addEventListener("keydown", (e) => { if (e.key === "Escape") { query.value = ""; show(false); } });
+  select.addEventListener("change", () => { query.value = ""; location.hash = select.value; show(true); });
+  manual.querySelector("button").onclick = () => manual.close();
+  const labels = new WeakMap();
+  document.addEventListener("click", async (e) => {
+    const button = e.target.closest("[data-copy]");
+    if (!button) return;
+    if (!labels.has(button)) labels.set(button, button.textContent);
+    const original = labels.get(button);
+    let value;
+    switch (button.dataset.copy) {
+      case "all": value = markdown(articles.flatMap(a => sources[a.id])); break;
+      case "chapter": value = markdown(sources[button.closest("article").id]); break;
+      case "path": value = original; break;
+      case "trials":
+        value = JSON.stringify([...trials.tBodies[0].rows].map(row =>
+          Object.fromEntries([...row.cells].map(cell => [cell.dataset.label, cell.querySelector("textarea")?.value ?? cell.textContent]))
+        ), null, 2);
+        break;
+      default: value = button.nextElementSibling.textContent;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      button.textContent = "Copied";
+    } catch {
+      const field = manual.querySelector("textarea");
+      field.value = value;
+      manual.showModal();
+      field.select();
+    }
+    setTimeout(() => (button.textContent = original), 1600);
+  });
+  show(false);
+})();

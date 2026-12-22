@@ -1,0 +1,10 @@
+node_modules/
+.agent-work/
+.agent-toolkit-backup/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.DS_Store
+Thumbs.db

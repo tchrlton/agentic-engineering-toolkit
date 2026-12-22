@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Engineering Toolkit</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#242923,#edece7);--sub:light-dark(#5b645a,#b9bcb3);--line:light-dark(#dcded7,#444743);--soft:light-dark(#f4f5f0,#272c28);--page:light-dark(#fff,#1c1f1c);--brand:light-dark(#09695a,#75dac3);--tint:color-mix(in srgb,var(--brand) 11%,transparent);--mono:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.app{max-width:1120px;margin:auto;padding:0 20px;overflow-wrap:anywhere}
+header{padding:22px 0;border-bottom:1px solid var(--line);font:500 clamp(24px,4vw,34px)/1.15 Georgia,serif;letter-spacing:-.02em}
+.layout{display:grid;grid-template-columns:216px minmax(0,1fr);gap:44px;padding:24px 0 60px}
+aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding:3px}
+nav p{margin:16px 0 4px 10px;font-size:13px;color:var(--sub)}
+nav a{display:block;padding:6px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:15px}
+nav a:hover{background:var(--soft)}
+nav a[aria-current]{background:var(--tint);color:var(--brand);font-weight:600}
+input,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+input,select{width:100%}
+select{display:none;margin-top:8px;background:var(--page)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,38px);margin:0 0 22px}h2{font-size:25px;margin:38px 0 12px}h3{font-size:18px;margin:28px 0 8px}
+.group{margin:0 0 4px;color:var(--sub);font-size:14px}
+main p,main ul,main ol{margin:0 0 15px;max-width:72ch}main li{margin:5px 0}main li::marker{color:var(--brand)}
+a{color:var(--brand);text-underline-offset:3px}
+code,pre{font-family:var(--mono);font-size:.9em}code{background:var(--tint);border-radius:4px;padding:1px 4px}
+.code{position:relative;margin:0 0 18px;background:var(--soft);border-radius:9px}
+.code pre{margin:0;padding:16px 84px 16px 16px;white-space:pre-wrap;line-height:1.5}
+.code button{position:absolute;top:9px;right:9px;font-size:13px;padding:4px 10px;cursor:pointer;background:var(--page)}
+.code button:hover{border-color:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45;margin:0 0 20px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--sub)}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+#results a{display:block;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
+#results span{display:block;color:var(--sub);font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:760px){.layout{display:block;padding-top:14px}aside{position:static;max-height:none;margin-bottom:26px}nav{display:none}select{display:block}
+thead{position:absolute;clip-path:inset(50%)}tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}td{display:block;border:0;padding:3px 0}td::before{content:attr(data-label);display:block;font-size:13px;color:var(--sub)}
+.code pre{padding:48px 14px 14px}}
+@media print{aside,.code button{display:none}.layout{display:block}article[hidden]{display:block!important}article+article{break-before:page}}
+.row,header,.tools,.pager,.shortcuts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.tools,.pager,.manual .row{justify-content:space-between}
+header{padding:24px 0 16px;border:0}
+.symbol{width:46px;height:46px;padding:9px;border-radius:13px;background:var(--tint);color:var(--brand)}
+.label,.tools,.shortcuts,button,.pager{font:500 14px/1.4 system-ui,sans-serif;letter-spacing:normal}
+.label{display:block;font-size:12px;color:var(--sub);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}
+button{cursor:pointer;background:var(--page)}
+button:hover,.shortcuts a:hover,.pager a:hover{background:var(--tint);color:var(--brand)}
+header button{background:var(--brand);color:var(--page);border-color:var(--brand)}
+.shortcuts{border-block:1px solid var(--line);padding:8px 0;gap:4px}
+.shortcuts a,.pager a{padding:7px 10px;border-radius:7px;text-decoration:none}
+.tools{color:var(--sub);margin-bottom:10px}
+.tools button,.path{padding:5px 9px;font-size:13px}
+.path{font:13px var(--mono);color:var(--brand);max-width:100%;text-align:left;overflow-wrap:anywhere;margin-bottom:16px}
+.pager{border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
+.pager a:last-child{margin-left:auto;text-align:right}
+.manual{padding:16px;background:var(--soft);border-radius:10px;width:min(90vw,640px);border:1px solid var(--line);color:inherit}
+.manual::backdrop{background:#0006}
+textarea{width:100%;color:inherit;background:var(--page);font:14px var(--mono);padding:8px;border:1px solid var(--line)}
+.manual textarea{height:42vh;margin-top:10px}
+.checklist{list-style:none;padding:0}
+.checklist label{display:block;cursor:pointer;padding:6px 10px;background:var(--soft);border-radius:6px}
+.checklist input{width:auto;accent-color:var(--brand);margin-right:10px}
+.checklist label:has(:checked){color:var(--sub);text-decoration:line-through}
+.filter{margin-bottom:15px}
+th{background:var(--soft)}th,td{padding:10px}
+.group{display:none}
+@media(max-width:760px){header{padding:16px 0}.symbol{width:34px;height:34px;padding:5px}.row{flex-wrap:nowrap}.layout{padding-top:10px}aside{margin-bottom:14px}td{padding:4px 0}}
+@media print{button,.shortcuts,.pager,.filter,.tools,.manual,#results{display:none!important}.group{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="row">
+    <svg class="symbol" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9 16 2l14 7-14 7zM2 16l14 7 14-7M2 23l14 7 14-7M9 5.5 23 12.5"/></svg>
+    <div><span class="label">Field guide &nbsp; / &nbsp; <!--count--> chapters</span>Agent Engineering Toolkit</div>
+  </div>
+  <button data-copy="all">Copy all Markdown</button>
+</header>
+<div class="shortcuts"><a href="#playbook">Playbook</a><a href="#architecture-exploration">Explore a design</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#resources">Resources</a></div>
+<div class="layout">
+<aside><input type="search" id="query" placeholder="Search the guide" aria-label="Search the guide"><select aria-label="Go to chapter"></select>
+<nav aria-label="Chapters">
+<!--nav-->
+</nav></aside>
+<main><div id="results" hidden></div>
+<!--articles-->
+<div class="pager"><a></a><a></a></div>
+</main>
+</div>
+</div>
+<dialog class="manual" aria-label="Copy manually"><div class="row"><b>Copy manually</b><button>Close</button></div><textarea readonly aria-label="Text to copy"></textarea></dialog>
+<script type="application/json" id="sources"><!--sources--></script>
+<script>
+<!--reader-->
+</script>
+</body>
+</html>

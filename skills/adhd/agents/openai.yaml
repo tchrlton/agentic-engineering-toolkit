@@ -1,0 +1,6 @@
+interface:
+  display_name: "ADHD (bounded exploration)"
+  short_description: "Explicit two-perspective ideation within fixed constraints"
+  default_prompt: "Use $adhd to compare approaches to the specified problem within this project's fixed constraints."
+policy:
+  allow_implicit_invocation: false

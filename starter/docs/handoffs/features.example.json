@@ -1,0 +1,10 @@
+[
+  {
+    "id": "resume-01",
+    "requires": [],
+    "action": "Reopen the saved draft after restarting offline.",
+    "expected": "The draft is intact and belongs to the same profile.",
+    "passes": false,
+    "evidence": null
+  }
+]

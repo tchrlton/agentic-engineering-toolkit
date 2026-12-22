@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// Copies toolkit modules into your home folder or a project. No dependencies, no network.
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, parse, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const USAGE = `usage:
+  toolkit list
+  toolkit preview <home|project-folder> <module...>   show what would change, write nothing
+  toolkit install <home|project-folder> <module...>   copy; stops if an installed file was changed
+  toolkit audit   <home|project-folder> <module...>   compare; exit 1 if anything is missing or changed
+
+options:
+  --client claude|codex|both   which agent to install for (default both)
+  --replace                    with install: overwrite changed files after backing them up
+                               (files that are yours to edit are never overwritten)`;
+
+class UsageError extends Error {}
+const slash = (path) => path.split(sep).join("/");
+const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
+
+// Every installable module: { scope, about, claude: [entry], codex: [entry] }.
+export function loadModules(root = ROOT) {
+  const { modules, skills, packs } = JSON.parse(readFileSync(join(root, "toolkit.json"), "utf8"));
+  const all = {};
+  for (const [name, m] of Object.entries(modules)) {
+    const shared = m.files ?? [];
+    all[name] = { ...m, claude: [...shared, ...(m.claude ?? [])], codex: [...shared, ...(m.codex ?? [])] };
+  }
+  const skill = (from, folder, about, seed) => ({
+    scope: "project",
+    about,
+    claude: [{ from, to: `.claude/skills/${folder}`, seed }],
+    codex: [{ from, to: `.agents/skills/${folder}`, seed }],
+  });
+  for (const [name, s] of Object.entries(skills)) all[`skill/${name}`] = skill(s.from, name, s.about, s.seed);
+  for (const [pack, p] of Object.entries(packs))
+    for (const folder of readdirSync(join(root, p.from)).sort())
+      all[`${pack}/${folder.slice((p.prefix ?? "").length)}`] = skill(`${p.from}/${folder}`, folder, p.about);
+  return all;
+}
+
+function sourceFiles(path) {
+  if (!lstatSync(path).isDirectory()) return [""];
+  return readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => slash(relative(path, join(e.parentPath, e.name))))
+    .sort();
+}
+
+// Resolves modules to a flat list: { to, data, seed, state }.
+// state: missing | same | changed | yours (a seeded file that already exists)
+export function plan({ target, names, clients, home = false, root = ROOT }) {
+  const modules = loadModules(root);
+  const files = new Map();
+  for (const name of names) {
+    const module = modules[name];
+    if (!module) throw new UsageError(`Unknown module "${name}". Run: toolkit list`);
+    if ((module.scope === "home") !== home)
+      throw new UsageError(`"${name}" installs to ${module.scope === "home" ? '"home"' : "a project folder"}.`);
+    for (const entry of clients.flatMap((client) => module[client])) {
+      for (const file of sourceFiles(join(root, entry.from))) {
+        if (entry.skip?.includes(file)) continue;
+        let data = readFileSync(join(root, entry.from, file));
+        // Hook commands need an absolute path to the installed script.
+        if (data.includes("{{HOME}}")) data = Buffer.from(data.toString().replaceAll("{{HOME}}", slash(target)));
+        const to = slash(join(entry.to, file));
+        const seed = Array.isArray(entry.seed) ? entry.seed.includes(file) : !!entry.seed;
+        files.set(to, { to, data, seed });
+      }
+    }
+  }
+  return [...files.values()].map((f) => ({ ...f, state: stateOf(target, f) }));
+}
+
+function stateOf(target, { to, data, seed }) {
+  const parts = to.split("/");
+  for (let i = 1; i < parts.length; i++) {
+    const found = stat(join(target, ...parts.slice(0, i)));
+    // A linked folder could send the write somewhere else.
+    if (found && !found.isDirectory()) throw Error(`Not a regular folder: ${join(target, ...parts.slice(0, i))}`);
+  }
+  const path = join(target, to);
+  const found = stat(path);
+  if (!found) return "missing";
+  if (!found.isFile()) throw Error(`Not a regular file: ${path}`);
+  // Git may check files out with different line endings.
+  const text = (bytes) => bytes.toString("latin1").replaceAll("\r\n", "\n");
+  if (text(readFileSync(path)) === text(data)) return "same";
+  return seed ? "yours" : "changed";
+}
+
+export function install(target, files, { replace = false, now = new Date() } = {}) {
+  const changed = files.filter((f) => f.state === "changed");
+  if (changed.length && !replace)
+    throw Error(`Nothing written. These files differ from the toolkit:\n${changed.map((f) => "  " + f.to).join("\n")}\nMerge by hand, or use --replace to back them up and overwrite.`);
+  let backup = null;
+  if (changed.length) {
+    backup = join(target, ".agent-toolkit-backup", now.toISOString().replace(/[:.]/g, "-"));
+    for (const f of changed) write(join(backup, f.to), readFileSync(join(target, f.to)));
+    // Backups can hold private notes. Keep them out of git.
+    writeFileSync(join(target, ".agent-toolkit-backup", ".gitignore"), "*\n");
+  }
+  for (const f of files) {
+    if (f.state === "missing") write(join(target, f.to), f.data, "wx");
+    if (f.state === "changed") write(join(target, f.to), f.data);
+  }
+  return backup;
+}
+
+function write(path, data, flag = "w") {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, data, { flag });
+}
+
+function main(argv) {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: { client: { type: "string", default: "both" }, replace: { type: "boolean", default: false }, help: { type: "boolean", short: "h" } },
+    });
+  } catch (error) {
+    throw new UsageError(error.message);
+  }
+  const { values, positionals } = parsed;
+  const [command, where, ...names] = positionals;
+  if (values.help || !command) return console.log(USAGE), values.help ? 0 : 2;
+
+  if (command === "list") {
+    for (const scope of ["home", "project"]) {
+      console.log(`\n${scope === "home" ? "Personal, installs to home" : "Per project"}`);
+      for (const [name, m] of Object.entries(loadModules())) if (m.scope === scope) console.log(`  ${name.padEnd(28)} ${m.about}`);
+    }
+    return 0;
+  }
+  if (!["preview", "install", "audit"].includes(command) || !where || !names.length) throw new UsageError("Missing or unknown command.");
+  if (!["claude", "codex", "both"].includes(values.client)) throw new UsageError("--client must be claude, codex or both.");
+  if (values.replace && command !== "install") throw new UsageError("--replace only applies to install.");
+
+  const home = where === "home";
+  if (!home && !existsSync(where)) throw new UsageError(`No such folder: ${where}`);
+  const target = realpathSync(home ? homedir() : resolve(where));
+  if (!lstatSync(target).isDirectory()) throw new UsageError(`Not a folder: ${where}`);
+  if (!home && (target === realpathSync(homedir()) || target === parse(target).root || target === realpathSync(ROOT)))
+    throw new UsageError("Choose a project folder.");
+
+  const clients = values.client === "both" ? ["claude", "codex"] : [values.client];
+  const files = plan({ target, names, clients, home });
+  const label = { missing: command === "audit" ? "missing" : "add", same: "same", changed: "changed", yours: "yours" };
+  for (const f of files) console.log(`${label[f.state].padEnd(8)} ${f.to}`);
+
+  if (command === "audit") return files.some((f) => f.state === "missing" || f.state === "changed") ? 1 : 0;
+  if (command === "preview") return 0;
+
+  const backup = install(target, files, { replace: values.replace });
+  console.log(`\nInstalled to ${target}`);
+  if (backup) console.log(`Previous versions: ${backup}`);
+  const kept = files.filter((f) => f.state === "yours");
+  if (kept.length) console.log(`Kept your own version of ${kept.map((f) => f.to).join(", ")}. Merge anything you want by hand.`);
+  const fill = files.filter((f) => f.state === "missing" && f.data.includes("<fill")).map((f) => f.to);
+  if (fill.length) console.log(`Fill in the <fill> placeholders in ${fill.join(", ")}`);
+  return 0;
+}
+
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof UsageError ? `${error.message}\n\n${USAGE}` : error.message);
+    process.exitCode = error instanceof UsageError ? 2 : 1;
+  }
+}
