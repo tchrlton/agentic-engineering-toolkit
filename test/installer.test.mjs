@@ -56,6 +56,7 @@ test("each client gets the decision template and the bundled skills' license not
   const target = temp();
   const names = ["skill/architect", "skill/handoff", "skill/adhd", "gamedev/controls"];
   install(target, plan({ target, names, clients: both }));
+  assert.deepEqual(readFileSync(join(target, ".agent-toolkit/LICENSE")), readFileSync("LICENSE"));
   for (const client of [".claude", ".agents"]) {
     for (const [from, to] of [
       ["skills", "architect/assets/architecture-brief.md"],
@@ -70,7 +71,8 @@ test("each client gets the decision template and the bundled skills' license not
 
 test("--client limits the destinations", () => {
   const paths = plan({ target: temp(), names: ["skill/adhd"], clients: ["codex"] }).map((f) => f.to);
-  assert.ok(paths.length && paths.every((p) => p.startsWith(".agents/")));
+  assert.ok(paths.includes(".agents/skills/adhd/SKILL.md"));
+  assert.ok(paths.every((p) => p.startsWith(".agents/") || p === ".agent-toolkit/LICENSE"));
 });
 
 test("the command line installs to home, resolves the hook path and refuses mistakes", () => {

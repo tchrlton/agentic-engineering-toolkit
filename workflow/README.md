@@ -14,4 +14,4 @@ Read one file when the task calls for it. Nothing here loads automatically.
 | Ending a session | [Session learnings](SESSION-LEARNINGS.md) |
 | Looking for a source | [Resources](RESOURCES.md) |
 
-Installed from the Agent Engineering Toolkit. Change it there, then reinstall. `SESSION-LEARNINGS.md` is the exception: its table collects your own notes, so the toolkit never overwrites it.
+Installed from the Agentic Engineering Toolkit. Change it there, then reinstall. `SESSION-LEARNINGS.md` is the exception: its table collects your own notes, so the toolkit never overwrites it.

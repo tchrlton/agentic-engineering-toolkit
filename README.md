@@ -1,12 +1,16 @@
-# Agent Engineering Toolkit
+# Agentic Engineering Toolkit
+
+[Read the field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
 Give Claude Code and Codex a repeatable way to explore a design, hand off a decision and verify a change. Pick individual skills, project templates or command-line tools. The installer runs locally with Node.js 22+ and Git. No package installation or API key is required.
 
 ## Try it in a project
 
-From the toolkit folder, replace `../my-project` with the path to an existing checkout. Preview the files before installing them.
+Clone the toolkit next to an existing project. Replace `../my-project` with its path and review the preview before installing.
 
 ```text
+git clone https://github.com/tchrlton/agentic-engineering-toolkit.git
+cd agentic-engineering-toolkit
 node bin/toolkit.mjs list
 node bin/toolkit.mjs preview ../my-project skill/architect skill/handoff
 node bin/toolkit.mjs install ../my-project skill/architect skill/handoff
@@ -40,6 +44,8 @@ Open [the generated guide](guide/index.html) locally or use the same self-contai
 
 Edit the source Markdown and register new chapters in [chapters.json](guide/chapters.json). Run `npm run guide` to rebuild and `npm test` to check the result. Keep one generated copy in the repository.
 
-## Change the toolkit
+## Contributing and license
 
-See [AGENTS.md](AGENTS.md). `npm test` checks the installer, the scripts, the links and that the guide is current. Third-party sources and licenses are in [THIRD-PARTY.md](THIRD-PARTY.md).
+See [Contributing](CONTRIBUTING.md) for development and testing. Please [report security issues privately](SECURITY.md).
+
+The original toolkit is available under the [MIT license](LICENSE). The installer includes a copy at `.agent-toolkit/LICENSE` in the target folder. Bundled skills retain their [third-party notices](THIRD-PARTY.md).

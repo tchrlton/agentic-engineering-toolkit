@@ -73,6 +73,10 @@ export function plan({ target, names, clients, home = false, root = ROOT }) {
       }
     }
   }
+  if (files.size) {
+    const to = ".agent-toolkit/LICENSE";
+    files.set(to, { to, data: readFileSync(join(root, "LICENSE")), seed: false });
+  }
   return [...files.values()].map((f) => ({ ...f, state: stateOf(target, f) }));
 }
 

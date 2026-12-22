@@ -1,6 +1,8 @@
 {
-  "name": "agent-engineering-toolkit",
+  "name": "agentic-engineering-toolkit",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": "github:tchrlton/agentic-engineering-toolkit",
   "description": "Reusable guides, roles, skills, scripts and templates for working with coding agents in any repository",
   "private": true,
   "type": "module",

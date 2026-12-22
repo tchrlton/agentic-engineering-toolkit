@@ -55,8 +55,9 @@ export function build() {
     nav, articles: articles.join("\n"), count: chapters.length,
     sources: JSON.stringify(markdown).replaceAll("<", "\\u003c"),
     reader: read("guide/reader.js"),
+    license: read("LICENSE").replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
   };
-  return read("guide/template.html").replace(/<!--(nav|articles|count|sources|reader)-->/g, (_, key) => slots[key]);
+  return read("guide/template.html").replace(/<!--(nav|articles|count|sources|reader|license)-->/g, (_, key) => slots[key]);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

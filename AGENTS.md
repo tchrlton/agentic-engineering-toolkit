@@ -1,4 +1,4 @@
-# Agent Engineering Toolkit
+# Agentic Engineering Toolkit
 
 A dependency-free Node 22+ repo of guides, roles, skills and scripts that get copied into other places. `README.md` has the folder map and `toolkit.json` has the install destinations.
 

@@ -12,3 +12,5 @@
 | 2026-12-22 | Bundle the brief with architect and keep handoff independent | Exploration works without a task service, and existing decisions can be handed off without repeating discovery |
 | 2026-12-22 | Generate the interactive field guide and its copyable text together | One offline file keeps the reader, exported Markdown and repository instructions in sync |
 | 2026-12-22 | Keep the public guide independent of personal documents | Readers can follow the bundled resource directory without requesting access to a private workspace |
+| 2026-12-22 | Include the MIT notice in installed copies and the HTML guide | Both can travel independently of the repository. Third-party notices stay with their skills |
+| 2026-12-22 | Publish only the checked guide from main to GitHub Pages | The offline and hosted guides use the same generated HTML |
