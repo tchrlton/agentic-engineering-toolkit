@@ -49,9 +49,13 @@
     "verify": { "from": "skills/verify", "about": "Run the project the way a user would. Fill in the steps", "seed": true },
     "land-pr": { "from": "skills/land-pr", "about": "Merge an authorized PR safely. Needs the tools module" },
     "html-visualization": { "from": "skills/html-visualization", "about": "Self-contained interactive explanations" },
-    "adhd": { "from": "skills/adhd", "about": "Two-perspective ideation, only when asked" }
-  },
-  "packs": {
-    "gamedev": { "from": "packs/gamedev/skills", "prefix": "gamedev-craft-", "about": "GameDev Craft specialists" }
+    "refine": {"from":"skills/refine","about":"Turn a vague feature request into a specific problem before selecting a design"},
+    "challenge": {"from":"skills/challenge","about":"Stress-test a proposed decision before adopting it"},
+    "spec": {"from":"skills/spec","about":"Turn an accepted design into testable requirements"},
+    "review": {"from":"skills/review","about":"Review a concrete change for regressions and missing evidence"},
+    "eval": {"from":"skills/eval","about":"Compare agent performance across matched task trials"},
+    "audit": {"from":"skills/audit","about":"Find repeated work and gaps in an agent workflow using a recorded run"},
+    "optimize": {"from":"skills/optimize","about":"Reduce measured agent cost or latency without weakening acceptance checks"},
+    "postmortem": {"from":"skills/postmortem","about":"Analyze a failed run or incident after stabilization"}
   }
 }

@@ -29,6 +29,28 @@
   });
 
   // Keep interactive fields local to this page and derive their labels from the guide.
+  const routes = JSON.parse($("#routes").textContent);
+  const chooser = document.createElement("select");
+  chooser.setAttribute("aria-label", "Preview a workflow");
+  chooser.style.display = "block";
+  const steps = document.createElement("ol");
+  steps.setAttribute("aria-live", "polite");
+  for (const name of Object.keys(routes)) chooser.add(new Option(name, name));
+  chooser.onchange = () => {
+    steps.replaceChildren();
+    for (const step of routes[chooser.value]) {
+      const item = document.createElement("li");
+      item.textContent = Array.isArray(step) ? "In parallel: " + step.join(" + ") :
+        step === "approval" ? "Pause for the owner's decision" : step;
+      steps.append(item);
+    }
+  };
+  const preview = document.createElement("label");
+  preview.textContent = "Preview the steps in a workflow";
+  preview.append(chooser);
+  $("#run-a-workflow h2").before(preview, steps);
+  chooser.onchange();
+
   const list = $("#getting-started ol");
   if (list) {
     list.className = "checklist";

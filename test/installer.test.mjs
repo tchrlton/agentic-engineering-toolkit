@@ -52,17 +52,16 @@ test("Windows line endings do not count as a change", () => {
   assert.ok(plan({ target, names: ["tools"], clients: both }).every((f) => f.state === "same"));
 });
 
-test("each client gets the decision template and the bundled skills' license notices", () => {
+test("each client gets the decision template and the toolkit license", () => {
   const target = temp();
-  const names = ["skill/architect", "skill/handoff", "skill/adhd", "gamedev/controls"];
+  const names = ["skill/architect", "skill/handoff", "skill/refine"];
   install(target, plan({ target, names, clients: both }));
   assert.deepEqual(readFileSync(join(target, ".agent-toolkit/LICENSE")), readFileSync("LICENSE"));
   for (const client of [".claude", ".agents"]) {
     for (const [from, to] of [
       ["skills", "architect/assets/architecture-brief.md"],
       ["skills", "handoff/SKILL.md"],
-      ["skills", "adhd/LICENSE"],
-      ["packs/gamedev/skills", "gamedev-craft-controls/LICENSE"],
+      ["skills", "refine/SKILL.md"],
     ]) {
       assert.deepEqual(readFileSync(join(target, client, "skills", to)), readFileSync(join(from, to)));
     }
@@ -70,8 +69,8 @@ test("each client gets the decision template and the bundled skills' license not
 });
 
 test("--client limits the destinations", () => {
-  const paths = plan({ target: temp(), names: ["skill/adhd"], clients: ["codex"] }).map((f) => f.to);
-  assert.ok(paths.includes(".agents/skills/adhd/SKILL.md"));
+  const paths = plan({ target: temp(), names: ["skill/refine"], clients: ["codex"] }).map((f) => f.to);
+  assert.ok(paths.includes(".agents/skills/refine/SKILL.md"));
   assert.ok(paths.every((p) => p.startsWith(".agents/") || p === ".agent-toolkit/LICENSE"));
 });
 

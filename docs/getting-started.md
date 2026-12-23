@@ -2,6 +2,10 @@
 
 You need Node 22 or later and git. Run commands from the toolkit folder. `preview` shows what a command would do and writes nothing.
 
+## Start without installing
+
+Read [what you can run](capabilities.md) and try the [worked example](../examples/README.md). For a pre-existing agent project, start with a disposable checkout and compare skills before copying anything.
+
 ## Optional machine-wide setup
 
 Skip this step if you only want project skills. Review the roles and model names for your client before installing them.

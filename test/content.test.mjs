@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -10,8 +9,7 @@ const files = readdirSync(".", { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => join(e.parentPath, e.name).replaceAll("\\", "/"))
   .filter((f) => !/^(\.git|node_modules|\.agent-work)\//.test(f));
-const thirdParty = (f) => /^(packs\/gamedev\/skills|skills\/adhd\/references)\//.test(f);
-const markdown = files.filter((f) => f.endsWith(".md") && !thirdParty(f));
+const markdown = files.filter((f) => f.endsWith(".md"));
 const read = (f) => readFileSync(f, "utf8").replaceAll("\r\n", "\n");
 
 test("the committed guide matches its sources", () => {
@@ -52,14 +50,5 @@ test("skills have a name matching their folder and a description", () => {
     const front = /^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] ?? "";
     assert.equal(/^name: (.*)$/m.exec(front)?.[1], dirname(file).split("/").at(-1), file);
     assert.match(front, /^description: \S/m, file);
-  }
-});
-
-test("pinned skills match their recorded hashes", () => {
-  const { skills } = JSON.parse(read("packs/gamedev/catalog.json"));
-  assert.equal(readdirSync("packs/gamedev/skills").length, skills.length);
-  for (const s of skills) {
-    const hash = createHash("sha256").update(readFileSync(`packs/gamedev/skills/gamedev-craft-${s.name}/SKILL.md`)).digest("hex");
-    assert.equal(hash, s.sha256, s.name);
   }
 });

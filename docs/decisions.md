@@ -14,3 +14,7 @@
 | 2026-12-22 | Keep the public guide independent of personal documents | Readers can follow the bundled resource directory without requesting access to a private workspace |
 | 2026-12-22 | Include the MIT notice in installed copies and the HTML guide | Both can travel independently of the repository. Third-party notices stay with their skills |
 | 2026-12-22 | Publish only the checked guide from main to GitHub Pages | The offline and hosted guides use the same generated HTML |
+| 2026-12-23 | Keep the toolkit independent from team automation and domain packs | Portable examples need no private runtime or upstream code |
+| 2026-12-23 | Separate installed workflow guidance from executable workflows | Existing home installs retain their paths while the queue runs only on request |
+| 2026-12-23 | Score observations separately from collection | Independent graders can compare hosts without importing bot implementations |
+| 2026-12-23 | Retain the starter and prompt directories as the template library | Existing install paths continue to work without duplicating files |

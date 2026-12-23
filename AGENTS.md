@@ -15,7 +15,7 @@ A dependency-free Node 22+ repo of guides, roles, skills and scripts that get co
 - Files under `workflow/` may link only to each other and to the web, because they are installed without the rest of the repo.
 - Scripts in `tools/` import only Node built-ins and each other, for the same reason.
 - The installer never overwrites a changed file without a backup, and never overwrites a `seed` file. Seeds are files the user is meant to edit.
-- Files in `packs/` and `skills/adhd/references/` are pinned third-party copies. Don't edit them; see `THIRD-PARTY.md`.
+- Write original implementations. Link to outside work and record provenance in [THIRD-PARTY.md](THIRD-PARTY.md).
 - Don't install into the real home folder to test. Use a temporary folder, as the tests do.
 - Conventional Commits with a scope: `feat(tools): add a port helper`.
 

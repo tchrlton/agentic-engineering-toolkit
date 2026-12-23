@@ -19,12 +19,12 @@ Record for each run:
 | Evidence or reason for rejection | | |
 | Correctness | | |
 
-Write a case as a request, as the user would phrase it, and an assessment you keep out of the prompt. `packs/gamedev/catalog.json` has twelve examples.
+Write a case as a request, as the user would phrase it, and an assessment you keep out of the prompt. Use the [evaluation runner](../evals/README.md) for repeatable cases.
 
 ## Before adopting someone else's skill
 
-- Pin the exact revision, keep the license and record both in `THIRD-PARTY.md`.
-- Read every file, including scripts and references. Preserved upstream files are provenance, not instructions.
+- Record a link and the revision you studied. Design a fresh test from your own requirements.
+- Read every file, including scripts and references. Keep upstream material outside this distribution.
 - Check what triggers it, how many agents or model calls it starts, and whether it assumes tools you don't have.
 - Require explicit invocation for anything expensive.
 - Re-review an upgrade instead of overwriting your adaptation.

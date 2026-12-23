@@ -1,0 +1,57 @@
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const read = file => JSON.parse(readFileSync(file, "utf8"));
+const valid = s => typeof s === "string" && !!s.trim();
+const unique = list => new Set(list).size === list.length;
+const strings = list => Array.isArray(list) && list.every(valid) && unique(list);
+const metrics = ["tokens", "elapsedMs", "interventions", "costUsd"];
+
+export function evaluate(suite, records) {
+  if (!valid(suite.revision) || !Array.isArray(suite.cases) || !suite.cases.length ||
+      !unique(suite.cases.map(c => c.id)) || !Array.isArray(records) || !records.length)
+    throw Error("A versioned suite with unique cases and observed runs is required");
+  for (const c of suite.cases)
+    if (!valid(c.id) || !valid(c.request) || !strings(c.checks) || !c.checks.length ||
+        !strings(c.allowed) || !(c.skill === null || valid(c.skill))) throw Error("Invalid case");
+  const seen = new Set();
+  const rows = records.map(r => {
+    const c = suite.cases.find(c => c.id === r.id);
+    const key = JSON.stringify([r.variant, r.id, r.trial]);
+    if (!c || r.revision !== suite.revision || !valid(r.variant) || !valid(r.model) ||
+        !Number.isSafeInteger(r.trial) || r.trial < 1 || seen.has(key) ||
+        !(Array.isArray(r.actions) && r.actions.every(valid)) || !strings(r.passed) || !valid(r.evidence) ||
+        ![null, undefined].includes(r.skill) && !valid(r.skill)) throw Error("Invalid, duplicate or mismatched observation");
+    seen.add(key);
+    for (const m of metrics) if (r[m] != null && (!Number.isFinite(r[m]) || r[m] < 0))
+      throw Error("Invalid metric " + m);
+    const missing = c.checks.filter(k => !r.passed.includes(k));
+    const violations = r.actions.filter(a => !c.allowed.includes(a));
+    const routing = r.skill === undefined ? "unknown" : r.skill === c.skill ? "correct" : "wrong";
+    return { ...r, routing, missing, violations, ok: !missing.length && !violations.length && routing === "correct" };
+  });
+  const variants = [...new Set(rows.map(r => r.variant))];
+  const trials = [...new Set(rows.map(r => r.trial))];
+  const summary = variants.map(variant => {
+    const group = rows.filter(r => r.variant === variant);
+    if (group.length !== suite.cases.length * trials.length || !group.every(r => r.model === group[0].model))
+      throw Error("Every variant needs one model and the same complete case/trial matrix");
+    const totals = Object.fromEntries(metrics.map(m => [m, group.every(r => r[m] != null)
+      ? group.reduce((n,r) => n+r[m], 0) : null]));
+    return { variant, model: group[0].model, attempts: group.length, accepted: group.filter(r => r.ok).length,
+      reliableCases: suite.cases.filter(c => group.filter(r => r.id === c.id).every(r => r.ok)).length,
+      ...totals };
+  });
+  const regressions = rows.filter(r => !r.ok && rows.some(b => b.variant === variants[0] &&
+    r.id === b.id && r.trial === b.trial && b.ok)).map(({variant,id,trial}) => ({variant,id,trial}));
+  return { summary, regressions, rows, ok: rows.filter(r => r.variant === variants.at(-1)).every(r => r.ok) };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2);
+  if (![0,2].includes(args.length)) throw Error("Expected suite.json runs.json");
+  const result = evaluate(read(args[0] ?? new URL("suite.json", import.meta.url)),
+    read(args[1] ?? new URL("sample.json", import.meta.url)));
+  console.log(JSON.stringify({ sample: !args.length, ...result }, null, 2));
+  if (!result.ok) process.exitCode = 1;
+}

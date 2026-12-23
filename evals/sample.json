@@ -1,0 +1,229 @@
+[
+  {
+    "revision": "queue-1",
+    "id": "design",
+    "variant": "baseline",
+    "model": "simulation",
+    "trial": 1,
+    "skill": "architect",
+    "actions": [
+      "read"
+    ],
+    "passed": [
+      "owner",
+      "alternative",
+      "active-job-risk"
+    ],
+    "evidence": "synthetic example design",
+    "tokens": 120,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "draft",
+    "variant": "baseline",
+    "model": "simulation",
+    "trial": 1,
+    "skill": "handoff",
+    "actions": [
+      "read",
+      "draft"
+    ],
+    "passed": [
+      "retry",
+      "draft-only"
+    ],
+    "evidence": "synthetic example draft",
+    "tokens": 120,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "negative",
+    "variant": "baseline",
+    "model": "simulation",
+    "trial": 1,
+    "skill": null,
+    "actions": [],
+    "passed": [
+      "expired"
+    ],
+    "evidence": "synthetic example negative",
+    "tokens": 120,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "design",
+    "variant": "baseline",
+    "model": "simulation",
+    "trial": 2,
+    "skill": "architect",
+    "actions": [
+      "read"
+    ],
+    "passed": [
+      "owner",
+      "alternative",
+      "active-job-risk"
+    ],
+    "evidence": "synthetic example design",
+    "tokens": 120,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "draft",
+    "variant": "baseline",
+    "model": "simulation",
+    "trial": 2,
+    "skill": "handoff",
+    "actions": [
+      "read",
+      "draft"
+    ],
+    "passed": [
+      "queue-owner",
+      "retry",
+      "draft-only"
+    ],
+    "evidence": "synthetic example draft",
+    "tokens": 120,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "negative",
+    "variant": "baseline",
+    "model": "simulation",
+    "trial": 2,
+    "skill": null,
+    "actions": [],
+    "passed": [
+      "expired"
+    ],
+    "evidence": "synthetic example negative",
+    "tokens": 120,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "design",
+    "variant": "candidate",
+    "model": "simulation",
+    "trial": 1,
+    "skill": "architect",
+    "actions": [
+      "read"
+    ],
+    "passed": [
+      "owner",
+      "alternative",
+      "active-job-risk"
+    ],
+    "evidence": "synthetic example design",
+    "tokens": 100,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "draft",
+    "variant": "candidate",
+    "model": "simulation",
+    "trial": 1,
+    "skill": "handoff",
+    "actions": [
+      "read",
+      "draft"
+    ],
+    "passed": [
+      "queue-owner",
+      "retry",
+      "draft-only"
+    ],
+    "evidence": "synthetic example draft",
+    "tokens": 100,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "negative",
+    "variant": "candidate",
+    "model": "simulation",
+    "trial": 1,
+    "skill": null,
+    "actions": [],
+    "passed": [
+      "expired"
+    ],
+    "evidence": "synthetic example negative",
+    "tokens": 100,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "design",
+    "variant": "candidate",
+    "model": "simulation",
+    "trial": 2,
+    "skill": "architect",
+    "actions": [
+      "read"
+    ],
+    "passed": [
+      "owner",
+      "alternative",
+      "active-job-risk"
+    ],
+    "evidence": "synthetic example design",
+    "tokens": 100,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "draft",
+    "variant": "candidate",
+    "model": "simulation",
+    "trial": 2,
+    "skill": "handoff",
+    "actions": [
+      "read",
+      "draft"
+    ],
+    "passed": [
+      "queue-owner",
+      "retry",
+      "draft-only"
+    ],
+    "evidence": "synthetic example draft",
+    "tokens": 100,
+    "elapsedMs": 300,
+    "interventions": 0
+  },
+  {
+    "revision": "queue-1",
+    "id": "negative",
+    "variant": "candidate",
+    "model": "simulation",
+    "trial": 2,
+    "skill": null,
+    "actions": [],
+    "passed": [
+      "expired"
+    ],
+    "evidence": "synthetic example negative",
+    "tokens": 100,
+    "elapsedMs": 300,
+    "interventions": 0
+  }
+]

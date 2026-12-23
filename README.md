@@ -2,7 +2,11 @@
 
 [Read the field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-Give Claude Code and Codex a repeatable way to explore a design, hand off a decision and verify a change. Pick individual skills, project templates or command-line tools. The installer runs locally with Node.js 22+ and Git. No package installation or API key is required.
+A reusable collection of skills, evaluations, workflows, engineering standards, tools and documentation for building, operating and improving AI coding agents.
+
+Start with [what you can run](docs/capabilities.md). Use Node.js 22+ and Git. No package installation is required. Try `npm run demo` and `npm run eval` from the checkout for offline examples.
+
+See [an end-to-end example](examples/README.md) before installing.
 
 ## Try it in a project
 
@@ -31,8 +35,10 @@ By default both clients get copies. Append `--client codex` or `--client claude`
 | `starter/` | `AGENTS.md`, `CLAUDE.md`, docs index, handoff, decisions, PR template | A project |
 | [`tools/`](tools/README.md) | Command summaries, checkpoints, pre-PR gate, guarded merge and more | `tools/agent/` in a project |
 | `guardrails/` | Deny rules, `REVIEW.md`, optional Stop hook | A project |
-| `skills/` | `architect`, `handoff`, `verify`, `land-pr`, `html-visualization`, `adhd` | `.claude/skills/`, `.agents/skills/` |
-| [`packs/`](packs/gamedev/README.md) | Domain skills. Game development is the first | A project, one skill at a time |
+| [Skills](skills/README.md) | Selectable skills for discovery, delivery and improvement | Client skill folders |
+| [Workflows](workflows/README.md) and [integrations](integrations/README.md) | Queue, approval gates, host packets and recovery | Run locally |
+| [Evals](evals/README.md) and `examples/` | Executable grading and trial fixtures | Run locally |
+| [Standards](standards/README.md) and [research](research/README.md) | Acceptance criteria and evidence | Reference |
 | [`prompts/`](prompts/README.md) | Briefs, handoffs and review templates | Copy and paste |
 | `docs/`, `guide/` | Docs about the toolkit, and the offline guide built from all of the above | Stay here |
 
@@ -48,4 +54,4 @@ Edit the source Markdown and register new chapters in [chapters.json](guide/chap
 
 See [Contributing](CONTRIBUTING.md) for development and testing. Please [report security issues privately](SECURITY.md).
 
-The original toolkit is available under the [MIT license](LICENSE). The installer includes a copy at `.agent-toolkit/LICENSE` in the target folder. Bundled skills retain their [third-party notices](THIRD-PARTY.md).
+The original toolkit is available under the [MIT license](LICENSE). The installer includes a copy at `.agent-toolkit/LICENSE` in the target folder. See [provenance and historical bundles](THIRD-PARTY.md).

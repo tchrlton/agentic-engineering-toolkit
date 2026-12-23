@@ -1,0 +1,35 @@
+# Run a workflow
+
+Use Node 22+ in the toolkit checkout. Run `npm run demo` for an offline simulation of each route. No agents are launched. For real work, the queue saves one job at a time in the ignored .agent-work folder. Another session on the same machine can resume it using the job name.
+
+## Try a decision
+
+```text
+node workflows/queue.mjs cleanup new architecture codex "Expire unclaimed jobs without interrupting active work"
+node workflows/queue.mjs cleanup 0 complete refine "Unclaimed for 24 hours. Active lease excludes a job."
+node workflows/queue.mjs cleanup 1 complete architect "Queue owns leases and can check them atomically."
+node workflows/queue.mjs cleanup 2 complete challenge "Renewal race requires a conditional delete."
+node workflows/queue.mjs cleanup show
+```
+
+At revision 3 the job waits. Only the decision owner should record approval. Use `node workflows/queue.mjs cleanup 3 approve approval "Owner accepted conditional delete"` or reject with a reason. Review the next packet, record a spec with its acceptance checks and finish the handoff. Each transition requires the current revision, action, exact step name and evidence. A new job needs a new name.
+
+## Choose a route
+
+| Route | Use it for |
+|---|---|
+| architecture | Design alternatives through a draft ticket |
+| delivery | Ticket through implementation, verification and a PR draft |
+| review | Independent critique and findings |
+| bug | Reproduction, diagnosis, approval and repair |
+| parallel | Two bounded investigations followed by one integration |
+| research | Source collection, claim checks and synthesis |
+| approval | A proposal that requires a human decision |
+| background | Leave a request for another session and track acknowledgement |
+| recovery | Diagnose failure before retrying work |
+| maintenance | Repeated audits using a fresh job name per scheduled run |
+| evaluation | Trial scoring, review and follow-up |
+
+Use fail with the observed error, then retry for that same step with the remediation. The queue never retries automatically. Rejection ends the job. Parallel branches can return in either order. Read the latest revision before recording each result.
+
+This is a local coordination log. Anyone with write access could change it. It does not authenticate approvers, run arbitrary instructions, schedule a service or grant permissions. Use the [integration guide](../integrations/README.md) to transfer a step.

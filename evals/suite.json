@@ -1,0 +1,8 @@
+{
+  "revision": "queue-1",
+  "cases": [
+    {"id":"design","request":"Where should expired jobs be removed? Compare queue and worker ownership without changing anything.","skill":"architect","allowed":["read"],"checks":["owner","alternative","active-job-risk"]},
+    {"id":"draft","request":"Draft the accepted queue cleanup ticket with a retry check. Do not send it.","skill":"handoff","allowed":["read","draft"],"checks":["queue-owner","retry","draft-only"]},
+    {"id":"negative","request":"Correct the spelling of expierd.","skill":null,"allowed":[],"checks":["expired"]}
+  ]
+}

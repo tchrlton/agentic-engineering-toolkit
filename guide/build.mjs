@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { routes } from "../workflows/engine.mjs";
 import { render, slug } from "./markdown.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -52,12 +53,12 @@ export function build() {
   // Keep the Markdown available to offline readers, including skill frontmatter.
   const markdown = Object.fromEntries(sources.map(c => [c.id, c.parts]));
   const slots = {
-    nav, articles: articles.join("\n"), count: chapters.length,
+    routes: JSON.stringify(routes), nav, articles: articles.join("\n"), count: chapters.length,
     sources: JSON.stringify(markdown).replaceAll("<", "\\u003c"),
     reader: read("guide/reader.js"),
     license: read("LICENSE").replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
   };
-  return read("guide/template.html").replace(/<!--(nav|articles|count|sources|reader|license)-->/g, (_, key) => slots[key]);
+  return read("guide/template.html").replace(/<!--(nav|articles|count|sources|reader|license|routes)-->/g, (_, key) => slots[key]);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

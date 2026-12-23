@@ -24,7 +24,7 @@ const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
 
 // Every installable module: { scope, about, claude: [entry], codex: [entry] }.
 export function loadModules(root = ROOT) {
-  const { modules, skills, packs } = JSON.parse(readFileSync(join(root, "toolkit.json"), "utf8"));
+  const { modules, skills } = JSON.parse(readFileSync(join(root, "toolkit.json"), "utf8"));
   const all = {};
   for (const [name, m] of Object.entries(modules)) {
     const shared = m.files ?? [];
@@ -37,9 +37,6 @@ export function loadModules(root = ROOT) {
     codex: [{ from, to: `.agents/skills/${folder}`, seed }],
   });
   for (const [name, s] of Object.entries(skills)) all[`skill/${name}`] = skill(s.from, name, s.about, s.seed);
-  for (const [pack, p] of Object.entries(packs))
-    for (const folder of readdirSync(join(root, p.from)).sort())
-      all[`${pack}/${folder.slice((p.prefix ?? "").length)}`] = skill(`${p.from}/${folder}`, folder, p.about);
   return all;
 }
 

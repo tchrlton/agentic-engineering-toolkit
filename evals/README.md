@@ -1,0 +1,22 @@
+# Evaluate an agent
+
+Run `npm run eval` for synthetic data. The first variant is the baseline. The last variant is the release candidate. A failed candidate returns exit 1. The report identifies missed checks, unexpected actions, skill routing, consistently successful cases, regressions by trial and total resource use. Missing metrics stay unknown.
+
+## Run a real comparison
+
+1. Adapt `evals/suite.json` in a private workspace. Freeze the fixture and revision. Define observable checks and permitted actions before running. Include a request where no skill should fire.
+2. Give only each request and fixture to a fresh session. Hold the environment constant. Repeat each case with the same trial numbers for every variant. Vary only the model or workflow under study.
+3. An independent reviewer or test adapter records observations like `evals/sample.json`. Record all observed actions, only independently confirmed check IDs in passed, and a reference to evidence. Use null for observed no skill, omit skill when routing is unknown. Unknown routing cannot pass. A missing trace is not proof that no actions occurred.
+4. Run `node evals/run.mjs suite.json runs.json` with your own files. Keep the report private. Inspect every regression, failed safety check and intervention before comparing cost. A cheap failed attempt still counts toward total cost.
+
+The scoring command grades supplied observations. It cannot establish the truth of a reviewer's claims or enforce tool permissions.
+
+## Collect fresh trials
+
+```text
+node evals/collect.mjs evals/suite.json examples/fixture-grader.mjs 2 examples/fixture-agent.mjs
+```
+
+This runs six independent processes for requests and six for grading. Save stdout as UTF-8 JSON and pass it to the runner. Add a second adapter path to compare two variants. The fixture adapter is deterministic and has no model behind it. Each adapter reads a JSON request on stdin and returns model, output, actions and optional skill and resource measurements. The grader receives task and observation and returns passed check IDs and evidence.
+
+Use trusted local scripts only. Processes inherit your environment and are not sandboxed. A live adapter must obtain actions from an independent trace and isolate the fixture from grading files. A grader must inspect the result, not trust a self-reported success flag. Do not save secrets or private transcripts.
