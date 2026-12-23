@@ -8,6 +8,8 @@ Start with [what you can run](docs/capabilities.md). Use Node.js 22+ and Git. No
 
 See [an end-to-end example](examples/README.md) before installing.
 
+For playtesting and frame timing, see the separate [Agentic Game Development Toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
+
 ## Try it in a project
 
 Clone the toolkit next to an existing project. Replace `../my-project` with its path and review the preview before installing.
