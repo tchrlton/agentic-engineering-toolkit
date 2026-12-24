@@ -8,6 +8,10 @@ Use Node.js 22+ and Git. No package installation or provider account is required
 
 See [language boundaries](docs/architecture.md) for TypeScript development and optional native Rust and WebAssembly evaluation tools. For playtesting see the separate [game development toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
 
+## Follow a practice from discovery to validation
+
+Browse the [research register](research/register.md) by practitioner or topic. Run `npm run research -- due` for follow-ups and use the [review method](research/README.md) to contribute an independently tested idea.
+
 ## Try it in a project
 
 Clone the toolkit next to an existing project. Replace `../my-project` with its path and review the preview before installing.

@@ -87,6 +87,47 @@
     total.textContent = term ? matches + (matches === 1 ? " result" : " results") : "";
   };
 
+  const register = $("#research-register");
+  const controls = document.createElement("div");
+  controls.className = "research-controls";
+  const topic = document.createElement("input");
+  topic.type = "search";
+  topic.placeholder = "Search people, sources or techniques";
+  topic.setAttribute("aria-label",topic.placeholder);
+  const stage = document.createElement("select");
+  stage.setAttribute("aria-label","Research stage or due date");
+  const count = document.createElement("output");
+  controls.append(topic, stage, count);
+  register.querySelector("h2").before(controls);
+  const records = [...register.querySelectorAll("h2")].map(h => {
+    const list = h.nextElementSibling;
+    const section = document.createElement("section");
+    h.before(section);
+    section.append(h,list);
+    const field = name => [...list.children].find(li => li.textContent.startsWith(name + ": ")).textContent.slice(name.length+2);
+    return {section, stage:field("Stage"), due:field("Revisit")};
+  });
+  const today = new Date().toISOString().slice(0,10);
+  function matches(r, value) {
+    if (value === "Due") return r.due <= today;
+    return value === "All stages" || r.stage === value;
+  }
+  for (const value of ["All stages","Discovered","Documented","Implemented","Validated","Due"]) {
+    const n = records.filter(r => matches(r,value)).length;
+    stage.add(new Option(value + " (" + n + ")",value));
+  }
+  function filterResearch() {
+    let visible = 0;
+    for (const r of records) {
+      r.section.hidden = !matches(r,stage.value) ||
+        !r.section.textContent.toLowerCase().includes(topic.value.toLowerCase().trim());
+      if (!r.section.hidden) visible++;
+    }
+    count.textContent = visible ? visible + " of " + records.length + " techniques" : "No matches. Try another stage or search.";
+  }
+  topic.oninput = stage.onchange = filterResearch;
+  filterResearch();
+
   const trials = $("#evaluating-a-skill table");
   for (const row of trials.tBodies[0].rows) {
     for (const cell of [...row.cells].slice(1)) {
@@ -118,6 +159,7 @@
     for (const a of links) a.hash === "#" + current.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     select.value = "#" + current.id;
     const target = id.includes("/") && document.getElementById(id);
+    if (target && current === register) { topic.value = ""; stage.selectedIndex = 0; filterResearch(); }
     if (target) target.scrollIntoView();
     else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
   }

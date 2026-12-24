@@ -70,6 +70,15 @@ th{background:var(--soft)}th,td{padding:10px}
 .group{display:none}
 @media(max-width:760px){header{padding:16px 0}.symbol{width:34px;height:34px;padding:5px}.row{flex-wrap:nowrap}.layout{padding-top:10px}aside{margin-bottom:14px}td{padding:4px 0}}
 @media print{button,.shortcuts,.pager,.filter,.tools,.manual,#results{display:none!important}.group{display:block}}
+
+.research-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+.research-controls input{flex:2 1 200px;min-width:0}
+.research-controls select{display:block;flex:1 1 155px;margin:0}
+.research-controls output{width:100%;font-size:14px;color:var(--sub)}
+#research-register section{border-top:1px solid var(--line);padding:16px 0}
+#research-register section h2{margin:6px 0 14px}
+#research-register section li:nth-child(2){color:var(--brand);font-weight:600}
+@media print{.research-controls{display:none}#research-register section[hidden]{display:block!important}}
 </style>
 </head>
 <body>
@@ -81,7 +90,7 @@ th{background:var(--soft)}th,td{padding:10px}
   </div>
   <button data-copy="all">Copy all Markdown</button>
 </header>
-<div class="shortcuts"><a href="#what-you-can-run">Overview</a><a href="#run-a-workflow">Workflows</a><a href="#evaluate-an-agent">Evals</a><a href="#skill-catalog">Skills</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#resources">Resources</a></div>
+<div class="shortcuts"><a href="#what-you-can-run">Overview</a><a href="#run-a-workflow">Workflows</a><a href="#evaluate-an-agent">Evals</a><a href="#skill-catalog">Skills</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#research-register">Research</a><a href="#resources">Resources</a></div>
 <div class="layout">
 <aside><input type="search" id="query" placeholder="Search the guide" aria-label="Search the guide"><select aria-label="Go to chapter"></select>
 <nav aria-label="Chapters">

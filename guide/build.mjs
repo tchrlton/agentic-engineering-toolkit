@@ -1,3 +1,4 @@
+import { parseRegister } from "../research/register.mjs";
 // Builds guide/index.html, one self-contained offline page, from the Markdown listed in chapters.json.
 //   node guide/build.mjs            write the page
 //   node guide/build.mjs --check    exit 1 if the committed page is out of date
@@ -12,6 +13,7 @@ const root = join(here, "..");
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 
 export function build() {
+  parseRegister(read("research/register.md"));
   const chapters = JSON.parse(read("guide/chapters.json")).map((c) => ({ ...c, id: slug(c.title) }));
   const byFile = new Map(chapters.map((c) => [c.file ?? c.folder + "/README.md", c.id]));
   const promptChapter = chapters.find((c) => c.folder);

@@ -10,6 +10,7 @@
     "toolkit": "bin/toolkit.mjs"
   },
   "scripts": {
+    "research": "node research/register.mjs",
     "build:types": "tsc -p tsconfig.json",
     "check:types": "tsc -p tsconfig.json --noEmit",
     "build:rust": "node dev/build-rust.mjs",
