@@ -13,5 +13,5 @@ for (const route of Object.keys(routes)) {
     job = advance(job, {step, action, evidence: "Synthetic fixture for " + step});
   }
   assert.equal(inspect(job).status, "done");
-  console.log(route, job.history.map(e => e.step + "/" + e.action).join(" ? "));
+  console.log(route, job.history.map(e => e.step + "/" + e.action).join(" -> "));
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -69,11 +69,16 @@ test("queue reloads across processes and refuses stale updates", t => {
   t.after(() => rmSync(cwd,{recursive:true,force:true}));
   const run = (...args) => spawnSync(process.execPath,[resolve("workflows/queue.mjs"),"job",...args],{cwd,encoding:"utf8"});
   assert.equal(run("new","approval","codex","request").status,0);
+  assert.equal(readFileSync(join(cwd, ".agent-work/.gitignore"), "utf8").trim(), "*");
   assert.equal(run("0","complete","propose","proposal").status,0);
   assert.notEqual(run("0","approve","approval","stale").status,0);
   assert.equal(JSON.parse(run("show").stdout).status,"awaiting approval");
   assert.equal(run("1","approve","approval","confirmed").status,0);
   assert.equal(JSON.parse(run("show").stdout).packets[0].step,"handoff");
+  const initial = join(cwd, ".agent-work/queue/job/0.json");
+  const state = JSON.parse(readFileSync(initial));
+  writeFileSync(initial, JSON.stringify({...state, stage: 2}));
+  assert.notEqual(run("show").status, 0);
 });
 
 test("manual decision template handles timeout, refusal and approval with a simulated host", () => {
@@ -94,4 +99,32 @@ test("manual decision template handles timeout, refusal and approval with a simu
     assert.equal(result.done,true);
     assert.equal(result.value.mode ?? result.value,choice === "prepare" ? "draft" : "stopped");
   }
+});
+
+test("check IDs belong to their case and missing trial numbers cannot hide failures", () => {
+  const rows = sample();
+  const baseline = evaluate(suite, rows).summary[0];
+  assert.equal(baseline.anyPassCases, 3);
+  assert.equal(baseline.reliableCases, 2);
+  assert.throws(() => evaluate(suite, rows.filter(r => r.trial !== 1)), /Trials/);
+  rows[0].passed.push("invented");
+  assert.throws(() => evaluate(suite, rows), /Unknown check/);
+});
+
+test("a correct spelling with an unnecessary skill fails routing", () => {
+  const rows = sample();
+  rows.at(-1).skill = "architect";
+  const result = evaluate(suite, rows);
+  assert.equal(result.rows.at(-1).routing, "wrong");
+  assert.equal(result.ok, false);
+});
+
+test("the fixture grader rejects a plausible draft that was already sent", () => {
+  const task = suite.cases.find(c => c.id === "draft");
+  const output = {owner:"queue", retry:"idempotent", status:"sent"};
+  const grade = spawnSync(process.execPath, ["examples/fixture-grader.mjs"], {
+    encoding:"utf8", input: JSON.stringify({task, observation:{output, passed:task.checks}})
+  });
+  assert.equal(grade.status, 0, grade.stderr);
+  assert.deepEqual(JSON.parse(grade.stdout).passed, ["queue-owner","retry"]);
 });

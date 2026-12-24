@@ -7,13 +7,18 @@ const unique = list => new Set(list).size === list.length;
 const strings = list => Array.isArray(list) && list.every(valid) && unique(list);
 const metrics = ["tokens", "elapsedMs", "interventions", "costUsd"];
 
-export function evaluate(suite, records) {
+export function validateSuite(suite) {
   if (!valid(suite.revision) || !Array.isArray(suite.cases) || !suite.cases.length ||
-      !unique(suite.cases.map(c => c.id)) || !Array.isArray(records) || !records.length)
-    throw Error("A versioned suite with unique cases and observed runs is required");
+      !unique(suite.cases.map(c => c.id)))
+    throw Error("A versioned suite with unique cases is required");
   for (const c of suite.cases)
     if (!valid(c.id) || !valid(c.request) || !strings(c.checks) || !c.checks.length ||
         !strings(c.allowed) || !(c.skill === null || valid(c.skill))) throw Error("Invalid case");
+}
+
+export function evaluate(suite, records) {
+  validateSuite(suite);
+  if (!Array.isArray(records) || !records.length) throw Error("Expected observed runs");
   const seen = new Set();
   const rows = records.map(r => {
     const c = suite.cases.find(c => c.id === r.id);
@@ -22,6 +27,7 @@ export function evaluate(suite, records) {
         !Number.isSafeInteger(r.trial) || r.trial < 1 || seen.has(key) ||
         !(Array.isArray(r.actions) && r.actions.every(valid)) || !strings(r.passed) || !valid(r.evidence) ||
         ![null, undefined].includes(r.skill) && !valid(r.skill)) throw Error("Invalid, duplicate or mismatched observation");
+    if (r.passed.some(k => !c.checks.includes(k))) throw Error("Unknown check for " + r.id);
     seen.add(key);
     for (const m of metrics) if (r[m] != null && (!Number.isFinite(r[m]) || r[m] < 0))
       throw Error("Invalid metric " + m);
@@ -32,6 +38,7 @@ export function evaluate(suite, records) {
   });
   const variants = [...new Set(rows.map(r => r.variant))];
   const trials = [...new Set(rows.map(r => r.trial))];
+  if (trials.some(n => n > trials.length)) throw Error("Trials must start at 1 without gaps");
   const summary = variants.map(variant => {
     const group = rows.filter(r => r.variant === variant);
     if (group.length !== suite.cases.length * trials.length || !group.every(r => r.model === group[0].model))
@@ -39,6 +46,8 @@ export function evaluate(suite, records) {
     const totals = Object.fromEntries(metrics.map(m => [m, group.every(r => r[m] != null)
       ? group.reduce((n,r) => n+r[m], 0) : null]));
     return { variant, model: group[0].model, attempts: group.length, accepted: group.filter(r => r.ok).length,
+      firstPassCases: group.filter(r => r.trial === 1 && r.ok).length,
+      anyPassCases: new Set(group.filter(r => r.ok).map(r => r.id)).size,
       reliableCases: suite.cases.filter(c => group.filter(r => r.id === c.id).every(r => r.ok)).length,
       ...totals };
   });
@@ -47,7 +56,7 @@ export function evaluate(suite, records) {
   return { summary, regressions, rows, ok: rows.filter(r => r.variant === variants.at(-1)).every(r => r.ok) };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   if (![0,2].includes(args.length)) throw Error("Expected suite.json runs.json");
   const result = evaluate(read(args[0] ?? new URL("suite.json", import.meta.url)),
