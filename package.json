@@ -13,6 +13,7 @@
     "build:types": "tsc -p tsconfig.json",
     "check:types": "tsc -p tsconfig.json --noEmit",
     "build:rust": "node dev/build-rust.mjs",
+    "build:native": "node dev/build-rust.mjs --native",
     "bench": "node dev/bench.mjs",
     "toolkit": "node bin/toolkit.mjs",
     "guide": "node guide/build.mjs",

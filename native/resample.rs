@@ -1,6 +1,6 @@
 // Matched case resampling. Keep raw artifacts, file I/O and policy outside this kernel.
 // SAFETY: this standalone module exports one function under the unique symbol draw.
-#[unsafe(no_mangle)]
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
 pub extern "C" fn draw(wins: u32, losses: u32, total: u32, mut seed: u32) -> i32 {
     let mut delta = 0;
     for _ in 0..total {

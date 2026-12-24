@@ -6,7 +6,7 @@ A reusable collection of skills, evaluations, workflows, engineering standards, 
 
 Use Node.js 22+ and Git. No package installation or provider account is required for the examples. Run `node examples/first-win.mjs` from this checkout to see an installation detect and preserve a local edit in a temporary folder. Then [choose a part by problem](docs/capabilities.md) or [review an existing change](examples/README.md#review-a-change-in-an-existing-repository).
 
-See [language boundaries](docs/architecture.md) for TypeScript development and optional Rust evaluation tools. For playtesting see the separate [game development toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
+See [language boundaries](docs/architecture.md) for TypeScript development and optional native Rust and WebAssembly evaluation tools. For playtesting see the separate [game development toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
 
 ## Try it in a project
 

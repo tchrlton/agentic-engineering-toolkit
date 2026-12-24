@@ -25,4 +25,4 @@ Use trusted local scripts only. Processes inherit your environment and are not s
 
 ## Compare matched variants
 
-See [language boundaries](../docs/architecture.md) for a paired comparison in JavaScript and the optional Rust accelerator.
+See [language boundaries](../docs/architecture.md) for a paired comparison in JavaScript and the optional native and WebAssembly implementations.
