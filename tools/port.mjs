@@ -29,7 +29,11 @@ export async function firstFreePort(isFree, start = START_PORT, tries = 200) {
 // Pure: whether a pid may be stopped. `commandLine` is null when the process is not running.
 export function stopDecision({ pid, commandLine, root }) {
   if (commandLine === null) return { stop: false, gone: true, reason: `pid ${pid} is not running` };
-  if (!normalizePath(commandLine).includes(normalizePath(root))) {
+  const normalized = normalizePath(root);
+  const matches = normalizePath(commandLine).split(normalized);
+  const inTree = matches.some((part, i) => i > 0 &&
+    /(?:^|[\s"'=])$/.test(matches[i - 1]) && /^(?:$|[\/\s"'])/.test(part));
+  if (!inTree || !Number.isSafeInteger(pid) || pid <= 1) {
     return {
       stop: false,
       gone: false,
@@ -40,7 +44,7 @@ export function stopDecision({ pid, commandLine, root }) {
 }
 
 function normalizePath(text) {
-  return text.replaceAll("\\", "/").toLowerCase();
+  return process.platform === "win32" ? text.replaceAll("\\", "/").toLowerCase() : text;
 }
 
 // Real check: can a TCP server listen on this port? Uses the default host, which is the
@@ -83,6 +87,7 @@ function stopFromPidFile(file) {
     return 1;
   }
   const pid = Number(text);
+  if (!Number.isSafeInteger(pid) || pid <= 1) return 1;
   const decision = stopDecision({ pid, commandLine: commandLineOf(pid), root: root() });
   if (!decision.stop) {
     console.log(`[port] ${decision.reason}.`);

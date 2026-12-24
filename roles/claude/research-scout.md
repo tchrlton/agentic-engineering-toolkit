@@ -1,8 +1,6 @@
 ---
 name: research-scout
 description: Bounded read-only discovery, fact extraction or source research when delegation is requested. Not implementation or an automatic planning phase.
-model: claude-haiku-5-5
-effort: low
 tools: Read, Grep, Glob, WebSearch, WebFetch
 ---
 

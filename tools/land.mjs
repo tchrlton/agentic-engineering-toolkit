@@ -16,7 +16,7 @@ import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
 import { loadConfig, root, stateDir } from "./lib.mjs";
 
-export const PASSING = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
+export const PASSING = new Set(["SUCCESS", "NEUTRAL"]);
 const FIELDS = "headRefOid,baseRefOid,baseRefName,mergeable,statusCheckRollup,state,isDraft,reviewDecision,latestReviews";
 
 // The result of one check. A CheckRun has a conclusion (empty while it runs); a commit status
@@ -38,6 +38,7 @@ function stop(reason) {
 export function decideLanding(pr, receipt, base = "main") {
   if (pr.state !== "OPEN") return stop(`the PR is ${pr.state}, not OPEN.`);
   if (pr.isDraft !== false) return stop("the PR is a draft or readiness is unknown.");
+  if (!Array.isArray(pr.latestReviews) || pr.reviewDecision == null) return stop("Could not verify reviews.");
   if ((pr.reviewDecision && pr.reviewDecision !== "APPROVED") ||
       pr.latestReviews?.some((review) => review.state === "CHANGES_REQUESTED")) {
     return stop("a review or requested changes are outstanding.");
@@ -64,6 +65,10 @@ export function decideLanding(pr, receipt, base = "main") {
     headRefOid: pr.headRefOid,
     reason: `local verification passed and ${checks.length} external checks are clear, the PR is OPEN and MERGEABLE`,
   };
+}
+
+export function confirmedMerge(result) {
+  return result?.state === "MERGED" && /^[0-9a-f]{40}$/.test(result.mergeCommit?.oid ?? "");
 }
 
 function gh(args, options = {}) {
@@ -97,7 +102,7 @@ function main(argv) {
 
   const view = gh(["pr", "view", number, "--json", FIELDS]);
   if (view.status !== 0) {
-    console.error(`[land] gh could not read PR #${number}: ${view.stderr.trim()}`);
+    console.error(`[land] gh could not read PR #${number}: ${(view.stderr ?? view.error?.message ?? "").trim()}`);
     return 1;
   }
   const pr = JSON.parse(view.stdout);
@@ -139,8 +144,12 @@ function main(argv) {
   }
 
   const after = gh(["pr", "view", number, "--json", "mergeCommit,state"]);
-  const commit = after.status === 0 ? JSON.parse(after.stdout).mergeCommit?.oid : null;
-  console.log(`[land] PR #${number} merged${commit ? ` as commit ${commit}` : ""}.`);
+  const result = after.status === 0 ? JSON.parse(after.stdout) : null;
+  if (!confirmedMerge(result)) {
+    console.error("[land] Request accepted, merge unconfirmed. Check the queue and PR before retrying.");
+    return 1;
+  }
+  console.log("[land] PR #" + number + " merged as commit " + result.mergeCommit.oid);
   return 0;
 }
 

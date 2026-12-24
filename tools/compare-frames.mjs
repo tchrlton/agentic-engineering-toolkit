@@ -12,9 +12,9 @@ import { fileURLToPath } from "node:url";
 // `page` is a Playwright page. `expected` optionally maps a frame name to the [x, y, w, h] region
 // allowed to change; pixels outside it are counted and a before/after/difference crop is returned.
 export async function compareFrames(page, previous, frames, expected) {
-  const stats = {};
-  const maps = {};
-  const crops = {};
+  const stats = Object.create(null);
+  const maps = Object.create(null);
+  const crops = Object.create(null);
   for (const [name, png] of Object.entries(frames)) {
     const before = readFileSync(previous + "/" + name + ".png", "base64");
     const { counts, map, crop } = await page.evaluate(
@@ -45,6 +45,7 @@ export async function compareFrames(page, previous, frames, expected) {
             Math.abs(a.data[i] - rgb[i]),
             Math.abs(a.data[i + 1] - rgb[i + 1]),
             Math.abs(a.data[i + 2] - rgb[i + 2]),
+            Math.abs(a.data[i + 3] - rgb[i + 3]),
           );
           if (delta) {
             counts.changed++;
@@ -67,6 +68,7 @@ export async function compareFrames(page, previous, frames, expected) {
             rgb[i] = 255;
             rgb[i + 1] = delta > 4 ? 75 : 214;
             rgb[i + 2] = 70;
+            rgb[i + 3] = 255;
           } else {
             rgb[i] *= 0.4;
             rgb[i + 1] *= 0.4;
@@ -117,7 +119,7 @@ async function main([before, after, out, ...extra]) {
   if (existsSync(out)) throw Error(out + " already exists. Choose a fresh folder.");
   const pngs = (dir) => readdirSync(dir).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort();
   const names = pngs(after);
-  if (!names.length || names.join() !== pngs(before).join()) throw Error("Both folders need the same PNG file names.");
+  if (!names.length || JSON.stringify(names) !== JSON.stringify(pngs(before))) throw Error("Both folders need the same PNG file names.");
   const frames = Object.fromEntries(names.map((name) => [name, readFileSync(join(after, name + ".png"))]));
   const browser = await loadPlaywright().launch();
   try {

@@ -1,8 +1,6 @@
 ---
 name: visual-analyst
 description: A specifically requested visual comparison of screenshots, frames or interface states. Report visible evidence and uncertainty.
-model: claude-sonnet-5-5
-effort: medium
 tools: Read, Grep, Glob
 ---
 

@@ -1,11 +1,17 @@
 // Local Codex rollouts, Node 22+. See CONTEXT.md for sampling and attribution.
-import { createReadStream, globSync } from "node:fs";
+import { createReadStream, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 
 const id = process.env.CODEX_THREAD_ID;
 const root = join(process.env.CODEX_HOME || join(homedir(), ".codex"), "sessions");
+function rollouts() {
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && /^rollout-.*\.jsonl$/.test(entry.name))
+    .map(entry => relative(root, join(entry.parentPath, entry.name)))
+    .filter(path => /^\d{4}\/\d{2}\/\d{2}\/[^\/]+$/.test(path.replaceAll("\\", "/")));
+}
 const args = process.argv.slice(2);
 const live = args.includes("--current");
 const number = (key, fallback) => Number(args.find(s => s.startsWith(key))?.slice(key.length) ?? fallback);
@@ -34,9 +40,13 @@ async function summarize(file, scope, expected = id) {
       if (!line.trim()) continue;
       // A concurrent writer can still be appending the last record.
       if (!line.endsWith("}") && live && stream.readableEnded) break;
-      const { type, timestamp, payload: p } = JSON.parse(line);
+      let record;
+      try { record = JSON.parse(line); }
+      catch { throw Error("Malformed local usage record"); }
+      const { type, timestamp, payload: p } = record;
       if (!agent) {
         if (type !== "session_meta" || !p.cwd || relative(process.cwd(), p.cwd)) return;
+        if (selected && p.source?.subagent) return;
         if (scope ? p.source?.subagent?.thread_spawn?.parent_thread_id !== expected : p.id !== expected) return;
         agent = p.agent_path?.replace(/^\/root\//, "") ?? "main";
       }
@@ -57,6 +67,8 @@ async function summarize(file, scope, expected = id) {
         if (!stats.model.split(", ").includes(model)) stats.model += (stats.model ? ", " : "") + model;
       } else if (type === "token_usage_record") {
         const u = p.usage;
+        if (![u.input_tokens, u.cached_input_tokens, u.output_tokens].every(n => Number.isSafeInteger(n) && n >= 0) ||
+            u.cached_input_tokens > u.input_tokens) throw Error("Incomplete or inconsistent token usage");
         stats.requests++;
         stats.input += u.input_tokens;
         stats.cached += u.cached_input_tokens;
@@ -101,7 +113,7 @@ function print(report) {
 // requested rollouts, in order, without adding their children a second time.
 if (selected) {
   const files = new Map();
-  for (const file of globSync("????/??/??/rollout-*.jsonl", { cwd: root })) {
+  for (const file of rollouts()) {
     const key = file.slice(-42, -6);
     if (!selected.includes(key)) continue;
     if (files.has(key)) throw Error("Ambiguous session in batch.");
@@ -121,7 +133,8 @@ if (selected) {
 
 async function currentSession() {
   if (!validId(id)) throw Error("No local Codex thread.");
-  const [parent] = globSync("????/??/??/*-" + id + ".jsonl", { cwd: root });
+  const files = rollouts();
+  const parent = files.find(file => file.endsWith("-" + id + ".jsonl"));
   if (!parent) throw Error("Current Codex rollout unavailable.");
   const main = await summarize(parent);
   if (!main?.input) throw Error("No matching usage records in this checkout.");
@@ -129,7 +142,7 @@ async function currentSession() {
   // Only check candidate headers for days overlapping the active project session.
   const date = file => dirname(file).replaceAll("\\", "/");
   const last = new Date(Date.parse(main.through) + 86400000).toISOString().slice(0, 10).replaceAll("-", "/");
-  for (const file of globSync("????/??/??/rollout-*.jsonl", { cwd: root }).sort()) {
+  for (const file of files.sort()) {
     if (file === parent || date(file) < date(parent) || date(file) > last) continue;
     const child = await summarize(file, main);
     if (child?.input) report.push(child);

@@ -13,7 +13,7 @@
     },
     "roles": {
       "scope": "home",
-      "about": "Five named subagents with pinned models, plus a guard hook for Claude",
+      "about": "Five named subagents using host model defaults, plus a guard hook for Claude",
       "claude": [
         { "from": "roles/claude", "to": ".claude/agents" },
         { "from": "roles/hooks/subagent-guard.mjs", "to": ".claude/hooks/subagent-guard.mjs" }
@@ -36,7 +36,7 @@
     "guardrails": {
       "scope": "project",
       "about": "Deny rules, REVIEW.md and an optional Stop hook for Claude Code",
-      "files": [
+      "claude": [
         { "from": "guardrails/REVIEW.md", "to": "REVIEW.md", "seed": true },
         { "from": "guardrails/.claude/settings.json", "to": ".claude/settings.json", "seed": true },
         { "from": "guardrails/.claude/hooks", "to": ".claude/hooks" }

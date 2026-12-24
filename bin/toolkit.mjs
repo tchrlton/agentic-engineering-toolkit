@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copies toolkit modules into your home folder or a project. No dependencies, no network.
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, parse, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,16 +54,21 @@ export function plan({ target, names, clients, home = false, root = ROOT }) {
   const modules = loadModules(root);
   const files = new Map();
   for (const name of names) {
-    const module = modules[name];
+    const module = Object.hasOwn(modules, name) && modules[name];
     if (!module) throw new UsageError(`Unknown module "${name}". Run: toolkit list`);
     if ((module.scope === "home") !== home)
       throw new UsageError(`"${name}" installs to ${module.scope === "home" ? '"home"' : "a project folder"}.`);
-    for (const entry of clients.flatMap((client) => module[client])) {
+    const entries = clients.flatMap((client) => module[client]);
+    if (!entries.length) throw new UsageError(name + " is unavailable for this client.");
+    for (const entry of entries) {
       for (const file of sourceFiles(join(root, entry.from))) {
         if (entry.skip?.includes(file)) continue;
         let data = readFileSync(join(root, entry.from, file));
         // Hook commands need an absolute path to the installed script.
-        if (data.includes("{{HOME}}")) data = Buffer.from(data.toString().replaceAll("{{HOME}}", slash(target)));
+        if (home && name === "roles" && data.includes("{{HOME}}")) {
+          const escaped = JSON.stringify(slash(target)).slice(1, -1);
+          data = Buffer.from(data.toString().replaceAll("{{HOME}}", () => escaped));
+        }
         const to = slash(join(entry.to, file));
         const seed = Array.isArray(entry.seed) ? entry.seed.includes(file) : !!entry.seed;
         files.set(to, { to, data, seed });
@@ -95,24 +100,38 @@ function stateOf(target, { to, data, seed }) {
 }
 
 export function install(target, files, { replace = false, now = new Date() } = {}) {
+  for (const file of files) {
+    if (stateOf(target, file) !== file.state) throw Error("Target changed since preview: " + file.to);
+  }
   const changed = files.filter((f) => f.state === "changed");
   if (changed.length && !replace)
     throw Error(`Nothing written. These files differ from the toolkit:\n${changed.map((f) => "  " + f.to).join("\n")}\nMerge by hand, or use --replace to back them up and overwrite.`);
   let backup = null;
   if (changed.length) {
-    backup = join(target, ".agent-toolkit-backup", now.toISOString().replace(/[:.]/g, "-"));
-    for (const f of changed) write(join(backup, f.to), readFileSync(join(target, f.to)));
-    // Backups can hold private notes. Keep them out of git.
-    writeFileSync(join(target, ".agent-toolkit-backup", ".gitignore"), "*\n");
+    const dir = join(target, ".agent-toolkit-backup");
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!stat(dir).isDirectory()) throw Error("Unsafe backup directory");
+    const ignore = join(dir, ".gitignore");
+    if (!stat(ignore)) writeFileSync(ignore, "*\n", { flag: "wx" });
+    if (!stat(ignore).isFile() || readFileSync(ignore, "utf8").trim() !== "*")
+      throw Error("Unsafe backup .gitignore");
+    backup = mkdtempSync(join(dir, now.toISOString().replace(/[:.]/g, "-") + "-"));
+    for (const f of changed) write(join(backup, f.to), readFileSync(join(target, f.to)), "wx");
   }
   for (const f of files) {
     if (f.state === "missing") write(join(target, f.to), f.data, "wx");
-    if (f.state === "changed") write(join(target, f.to), f.data);
+    if (f.state === "changed") {
+      // Replace the directory entry so other hard links keep their original contents.
+      const path = join(target, f.to);
+      const staged = join(backup, ".replacement");
+      writeFileSync(staged, f.data, { flag: "wx", mode: stat(path).mode & 0o777 });
+      renameSync(staged, path);
+    }
   }
   return backup;
 }
 
-function write(path, data, flag = "w") {
+function write(path, data, flag) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, data, { flag });
 }

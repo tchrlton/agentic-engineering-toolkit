@@ -14,8 +14,6 @@ const args = process.argv.slice(2);
 if (args.some((a) => a !== "--plan")) fail("usage: prepr.mjs [--plan]", 2);
 const ROOT = root();
 process.chdir(ROOT);
-const config = loadConfig(ROOT);
-const upstream = `origin/${config.base}`;
 
 function fail(message, code = 1) {
   console.error(`[prepr] FAIL  ${message}`);
@@ -25,7 +23,11 @@ const run = (...a) => spawnSync("git", a, { stdio: "inherit" }).status === 0;
 const changed = (base, head) =>
   git("diff", "--name-only", "--no-renames", "-z", `${base}...${head}`).split("\0").filter(Boolean);
 
-if (!config.check) fail('set "check" in agent-tools.json to the command that proves a change works');
+const receipt = args.includes("--plan") ? null : join(stateDir(ROOT), "prepr.json");
+if (receipt) rmSync(receipt, { force: true });
+const config = loadConfig(ROOT);
+const upstream = `origin/${config.base}`;
+if (typeof config.check !== "string" || !config.check.trim()) fail('set "check" in agent-tools.json to the command that proves a change works');
 
 if (args.includes("--plan")) {
   const { commands, docsOnly } = selectChecks(changed(upstream, "HEAD"), config);
@@ -34,9 +36,6 @@ if (args.includes("--plan")) {
   process.exit(0);
 }
 
-const receipt = join(stateDir(ROOT), "prepr.json");
-// Remove the old result first: an interrupted run cannot look green.
-rmSync(receipt, { force: true });
 if (git("status", "--porcelain", "-uall")) fail("commit pending changes first");
 if (!run("fetch", "origin", config.base)) fail(`git fetch origin ${config.base} failed`);
 if (!run("merge", "--no-edit", upstream)) {

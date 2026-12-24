@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { install, plan } from "../bin/toolkit.mjs";
+import { compareFrames } from "../tools/compare-frames.mjs";
+import { runInNewContext } from "node:vm";
 import { checkSubject } from "../tools/commit-msg.mjs";
-import { decideLanding } from "../tools/land.mjs";
+import { confirmedMerge, decideLanding } from "../tools/land.mjs";
 import { DEFAULTS } from "../tools/lib.mjs";
 import { acquireLock } from "../tools/lock.mjs";
 import { firstFreePort, stopDecision } from "../tools/port.mjs";
@@ -53,6 +55,9 @@ test("prepr records the exact head and base, and only after the check passes", (
   assert.equal(saved.base, git("rev-parse", "origin/main"));
   assert.deepEqual(saved.commands, [PASS]);
 
+  writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ check: "   " }));
+  assert.equal(tool("prepr").status, 1);
+  assert.ok(!existsSync(receipt));
   writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ check: FAIL }));
   git("commit", "-qam", "test(app): break");
   assert.equal(tool("prepr").status, 1);
@@ -97,13 +102,17 @@ test("checkpoint writes the latest note and keeps history", () => {
   assert.match(readFileSync(join(dir, ".agent-work/checkpoint.txt"), "utf8"), /Outcome · second/);
 });
 
-test("the Stop hook sends failures back three times, then lets go", () => {
+test("Stop checks new files once and keeps project output private", () => {
   const { dir } = project(FAIL);
-  const session_id = "test-" + process.pid;
-  const stop = () => spawnSync(process.execPath, [join(dir, ".claude/hooks/on-stop.mjs")], { cwd: dir, encoding: "utf8", input: JSON.stringify({ session_id }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
+  const stop = (stop_hook_active = false) => spawnSync(process.execPath, [join(dir, ".claude/hooks/on-stop.mjs")], { cwd: dir, encoding: "utf8", input: JSON.stringify({ stop_hook_active }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.equal(stop().status, 0, "nothing changed yet");
-  writeFileSync(join(dir, "REVIEW.md"), "changed");
-  assert.deepEqual([1, 2, 3, 4].map(() => stop().status), [2, 2, 2, 0]);
+  writeFileSync(join(dir, "new.js"), "changed");
+  const run = stop();
+  assert.equal(run.status, 2);
+  assert.doesNotMatch(run.stderr + run.stdout, /boom/);
+  assert.equal(stop(true).status, 0);
+  writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({stopCheck: PASS}));
+  assert.equal(stop().status, 0);
 });
 
 test("checks follow the changed paths and fail closed", () => {
@@ -111,18 +120,20 @@ test("checks follow the changed paths and fail closed", () => {
   assert.deepEqual(selectChecks(["docs/a.md"], config).commands, []);
   assert.deepEqual(selectChecks(["docs/a.md", "src/x.js"], config).commands, ["all"]);
   assert.deepEqual(selectChecks(["src/save/x.js"], config).commands, ["all", "save"]);
+  for (const path of ["AGENTS.md", ".agents/skills/run/SKILL.md", "docs/build.js", ".agents/skills/run/task.sh", ".claude/skills/x/main.py"])
+    assert.deepEqual(selectChecks([path], config).commands, ["all"]);
   assert.deepEqual(selectChecks([], config).commands, ["all", "save"]);
 });
 
 test("landing needs an open, clean PR and a receipt for the same head and base", () => {
   const head = "a".repeat(40);
   const base = "b".repeat(40);
-  const pr = { state: "OPEN", isDraft: false, mergeable: "MERGEABLE", headRefOid: head, baseRefOid: base, baseRefName: "main", statusCheckRollup: [{ name: "ci", conclusion: "SUCCESS" }] };
+  const pr = { latestReviews: [], reviewDecision: "", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", headRefOid: head, baseRefOid: base, baseRefName: "main", statusCheckRollup: [{ name: "ci", conclusion: "SUCCESS" }] };
   const receipt = { passed: true, head, base };
   assert.equal(decideLanding(pr, receipt).merge, true);
   assert.equal(decideLanding({ ...pr, baseRefName: "develop" }, receipt, "develop").merge, true);
   for (const change of [{ state: "MERGED" }, { isDraft: true }, { mergeable: "CONFLICTING" }, { mergeable: "UNKNOWN" }, { baseRefName: "other" }, { headRefOid: "abc" }, { headRefOid: base },
-    { reviewDecision: "REVIEW_REQUIRED" }, { latestReviews: [{ state: "CHANGES_REQUESTED" }] }, { statusCheckRollup: null },
+    { latestReviews: null }, { reviewDecision: undefined }, { reviewDecision: "REVIEW_REQUIRED" }, { latestReviews: [{ state: "CHANGES_REQUESTED" }] }, { statusCheckRollup: null }, { statusCheckRollup: [{ conclusion: "SKIPPED" }] },
     { statusCheckRollup: [{ name: "ci", conclusion: "", status: "IN_PROGRESS" }] }, { statusCheckRollup: [{ name: "ci", conclusion: "FAILURE" }] }])
     assert.equal(decideLanding({ ...pr, ...change }, receipt).merge, false, JSON.stringify(change));
   for (const stale of [undefined, { ...receipt, passed: false }, { ...receipt, base: head }]) assert.equal(decideLanding(pr, stale).merge, false);
@@ -130,7 +141,9 @@ test("landing needs an open, clean PR and a receipt for the same head and base",
 
 test("port and lock helpers", async () => {
   assert.equal(await firstFreePort((p) => p === 4402), 4402);
-  assert.equal(stopDecision({ pid: 1, commandLine: "node C:\\Work\\app\\x", root: "c:/work/app" }).stop, true);
+  assert.equal(stopDecision({ pid: 23, commandLine: "node /work/app/x", root: "/work/app" }).stop, true);
+  for (const path of ["/work/app-old/x", "/other/work/app/x"])
+    assert.equal(stopDecision({ pid: 23, commandLine: "node " + path, root: "/work/app" }).stop, false);
   assert.equal(stopDecision({ pid: 1, commandLine: "node /elsewhere", root: "/work/app" }).stop, false);
   const port = 47399;
   const release = await acquireLock(port);
@@ -146,4 +159,64 @@ test("commit subjects and the subagent guard", () => {
   assert.ok(verdict("specialist", "node tools/agent/land.mjs 4"));
   assert.equal(verdict("specialist", "node tools/agent/land.mjs 4 --dry-run"), null);
   assert.equal(verdict("implementation-worker", "npm test"), null);
+});
+
+test("usage reports read synthetic sessions only and reject missing counters and child IDs", () => {
+  const cwd = temp(), id = "0".repeat(8) + "-0000-0000-0000-" + "1".repeat(12);
+  const dir = join(cwd, "sessions/2026/01/01");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "rollout-fixture-" + id + ".jsonl");
+  const run = () => spawnSync(process.execPath, [resolve("workflow/session-usage.mjs"), "--sessions=" + id, "--json"],
+    { cwd, encoding: "utf8", env: { ...process.env, CODEX_HOME: cwd } });
+  const meta = { cwd, id };
+  const usage = { input_tokens: 10, cached_input_tokens: 4, output_tokens: 2 };
+  function save() {
+    const records = [
+      ["session_meta", meta], ["event_msg", {type:"task_started"}],
+      ["token_usage_record", {usage}], ["event_msg", {type:"task_complete"}]
+    ];
+    writeFileSync(file, records.map(([type, payload]) => JSON.stringify({type, payload})).join("\n"));
+  }
+  save();
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout)[0].uncached, 6);
+  assert.ok(!result.stdout.includes(id));
+  meta.source = {subagent:{}};
+  save();
+  assert.notEqual(run().status, 0);
+  delete meta.source;
+  delete usage.cached_input_tokens;
+  save();
+  assert.notEqual(run().status, 0);
+  writeFileSync(file, "private-marker");
+  const invalid = run();
+  assert.notEqual(invalid.status, 0);
+  assert.doesNotMatch(invalid.stderr, /private-marker/);
+});
+
+test("an accepted merge request remains unconfirmed until the merged commit is visible", () => {
+  const mergeCommit = {oid: "a".repeat(40)};
+  assert.equal(confirmedMerge({state: "OPEN", mergeCommit}), false);
+  assert.equal(confirmedMerge({state: "MERGED"}), false);
+  assert.equal(confirmedMerge(null), false);
+  assert.equal(confirmedMerge({state: "MERGED", mergeCommit}), true);
+});
+
+test("frame comparisons count alpha-only changes with a simulated canvas", async () => {
+  const dir = temp();
+  writeFileSync(join(dir, "a.png"), Buffer.from([255]));
+  let alpha;
+  const ctx = {
+    drawImage(image) { alpha = Buffer.from(image.src.split(",")[1], "base64")[0]; },
+    getImageData() { return {width:1, height:1, data:[0,0,0,alpha]}; },
+    putImageData(image) { assert.equal(image.data[3], 255); }
+  };
+  const canvas = {getContext: () => ctx, toDataURL: () => "data:image/png;base64,AQ=="};
+  const page = {evaluate: (fn, args) => runInNewContext("(" + fn + ")(args)", {
+    args, document: {createElement: () => canvas}, Image: class {width=1; height=1; decode() {}}
+  })};
+  const {stats} = await compareFrames(page, dir, {a:Buffer.from([0])});
+  assert.equal(stats.a.changed, 1);
+  assert.equal(stats.a.max, 255);
 });

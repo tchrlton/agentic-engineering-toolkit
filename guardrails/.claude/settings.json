@@ -21,6 +21,7 @@
       "PowerShell(gh * --watch*)",
       "Bash(gh run watch*)",
       "PowerShell(gh run watch*)",
+      "Edit(/agent-tools.json)",
       "Edit(/.claude/settings*.json)",
       "Edit(/.claude/hooks/**)"
     ]
