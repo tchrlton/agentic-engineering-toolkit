@@ -1,0 +1,70 @@
+name: Research review
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Research issue number to retry
+        required: true
+        type: number
+
+permissions: {}
+concurrency:
+  group: research-${{ github.event.issue.number || inputs.issue }}-${{ github.event.label.name || 'retry' }}
+  cancel-in-progress: false
+jobs:
+  check:
+    if: >-
+      github.actor == github.repository_owner &&
+      ((github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
+       (github.event.label.name == 'research:discovered' && github.event.issue.user.login == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node --test test/workflows.test.mjs test/research-intake.test.mjs
+      - run: node evals/run.mjs > "$RUNNER_TEMP/synthetic-results.json"
+      - run: node examples/run.mjs
+  report:
+    needs: check
+    if: always() && (needs.check.result == 'success' || needs.check.result == 'failure')
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+      OWNER: ${{ github.repository_owner }}
+      RESULT: ${{ needs.check.result }}
+    steps:
+      - name: Post a bounded review receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/issues/$ISSUE"
+          issue=$(gh api "$endpoint")
+          jq -e --arg owner "$OWNER" '
+            .state == "open" and .pull_request == null and .user.login == $owner and
+            ([.labels[].name | select(startswith("research:"))] == ["research:discovered"])
+          ' <<< "$issue" >/dev/null || exit 0
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          note="Trusted fixture checks: $RESULT. [Run details]($url). These checks cover the toolkit baseline only. The proposal still requires independent evaluation and a maintainer decision."
+          if [[ "$RESULT" != success ]] || jq -e 'any(.labels[]; .name == "priority:high")' <<< "$issue" >/dev/null; then
+            note="@$OWNER $note"
+          fi
+          gh api "$endpoint/comments" -f body="$note" >/dev/null
+          if [[ "$RESULT" == success ]]; then
+            gh api "$endpoint/labels" -f 'labels[]=research:ready-for-review' >/dev/null
+            gh api --method DELETE "$endpoint/labels/research:discovered" >/dev/null
+          fi
