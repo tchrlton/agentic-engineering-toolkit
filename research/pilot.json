@@ -1,0 +1,7 @@
+{
+  "areas": ["skills","evals","workflows","orchestration","architecture","context","security","performance","integrations","documentation","developer-experience"],
+  "priorities": ["low","medium","high","critical"],
+  "stages": ["discovered","investigating","documented","evaluating","ready-for-review","approved","implemented","validated","deferred","rejected"],
+  "limit": 3,
+  "staleDays": 30
+}

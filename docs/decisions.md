@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-24 | Separate public research intake, fixture checks and adoption | A source can justify a comparison. Only a maintainer can authorize implementation. The reporting job has issue access and never checks out code. |
 | 2026-12-22 | Group folders by where files get installed | You can see what a folder is for, and the installer stays a plain copy |
 | 2026-12-22 | Copy files instead of using symlinks, submodules or a package | Projects stay self-contained, and each can adapt its copy |
 | 2026-12-22 | `CLAUDE.md` imports `AGENTS.md` | One set of project rules for both clients, with nothing to keep in sync |
