@@ -19,9 +19,10 @@ export function validateSuite(suite) {
 export function evaluate(suite, records) {
   validateSuite(suite);
   if (!Array.isArray(records) || !records.length) throw Error("Expected observed runs");
+  const cases = new Map(suite.cases.map(c => [c.id,c]));
   const seen = new Set();
   const rows = records.map(r => {
-    const c = suite.cases.find(c => c.id === r.id);
+    const c = cases.get(r.id);
     const key = JSON.stringify([r.variant, r.id, r.trial]);
     if (!c || r.revision !== suite.revision || !valid(r.variant) || !valid(r.model) ||
         !Number.isSafeInteger(r.trial) || r.trial < 1 || seen.has(key) ||
@@ -48,11 +49,13 @@ export function evaluate(suite, records) {
     return { variant, model: group[0].model, attempts: group.length, accepted: group.filter(r => r.ok).length,
       firstPassCases: group.filter(r => r.trial === 1 && r.ok).length,
       anyPassCases: new Set(group.filter(r => r.ok).map(r => r.id)).size,
-      reliableCases: suite.cases.filter(c => group.filter(r => r.id === c.id).every(r => r.ok)).length,
+      reliableCases: cases.size - new Set(group.filter(r => !r.ok).map(r => r.id)).size,
       ...totals };
   });
-  const regressions = rows.filter(r => !r.ok && rows.some(b => b.variant === variants[0] &&
-    r.id === b.id && r.trial === b.trial && b.ok)).map(({variant,id,trial}) => ({variant,id,trial}));
+  const pairKey = r => JSON.stringify([r.id, r.trial]);
+  const baselinePasses = new Set(rows.filter(r => r.variant === variants[0] && r.ok).map(pairKey));
+  const regressions = rows.filter(r => !r.ok && baselinePasses.has(pairKey(r)))
+    .map(({variant,id,trial}) => ({variant,id,trial}));
   return { summary, regressions, rows, ok: rows.filter(r => r.variant === variants.at(-1)).every(r => r.ok) };
 }
 

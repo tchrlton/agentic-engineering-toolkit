@@ -24,3 +24,4 @@
 | 2026-12-23 | Compare first, any and all observed trial successes | A retry can hide a first-attempt regression. Validate the rubric before starting adapters. |
 | 2026-12-23 | Fail closed on skipped checks and unconfirmed merges | A local receipt covers one revision pair and queue admission does not establish completion. |
 | 2026-12-23 | Keep every skill in the offline guide | Missing chapters silently stripped catalog links. Check links and copyable sources at build time. |
+| 2026-12-23 | Keep Node entry points, compile typed workflow and packet contracts, and isolate case resampling in optional Rust/Wasm | Avoid mandatory build tools for users. Check generated output and compare performance and numerical parity on the same inputs. |

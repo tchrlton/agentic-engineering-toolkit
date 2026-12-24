@@ -1,5 +1,6 @@
 [
   {"group":"Toolkit","title":"Getting started","file":"docs/getting-started.md"},
+  {"group":"Toolkit","title":"Language boundaries","file":"docs/architecture.md"},
   {"group":"Toolkit","title":"What you can run","file":"docs/capabilities.md"},
   {"group":"Toolkit","title":"Skill catalog","file":"skills/README.md"},
   {"group":"Toolkit","title":"Run a workflow","file":"workflows/README.md"},

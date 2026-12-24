@@ -25,3 +25,16 @@ jobs:
           package-manager-cache: false
       - run: npm test
       - run: node examples/first-win.mjs
+
+  hybrid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build:types
+      - run: git diff --exit-code -- integrations/packet.mjs workflows/engine.mjs
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm run build:rust
+      - run: npm run bench

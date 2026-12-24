@@ -8,3 +8,5 @@ Use Node.js 22 or later and Git. Clone your fork and create a branch for one cha
 4. Run `npm test`. In the pull request, describe the user-visible change, how you verified it and any limitations.
 
 Use scoped commit messages such as `docs(workflow): clarify handoff requirements`. For third-party material, include the source, revision, license and changes in [the notices](THIRD-PARTY.md). Submit only work you have permission to share.
+
+For typed modules and numerical comparisons, follow [the build instructions](docs/architecture.md).

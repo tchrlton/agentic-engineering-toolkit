@@ -1,2 +1,4 @@
 * text=auto eol=lf
 guide/index.html linguist-generated
+workflows/engine.mjs linguist-generated
+integrations/packet.mjs linguist-generated

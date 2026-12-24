@@ -1,12 +1,14 @@
 # Agentic Engineering Toolkit
 
-A dependency-free Node 22+ repo of guides, roles, skills and scripts that get copied into other places. `README.md` has the folder map and `toolkit.json` has the install destinations.
+A runtime-dependency-free Node 22+ repo of guides, roles, skills and scripts that get copied into other places. `README.md` has the folder map and `toolkit.json` has the install destinations.
 
 ## Commands
 
 - Check everything: `npm test`
 - One area: `node --test test/installer.test.mjs`
 - Rebuild the guide after changing any Markdown it includes: `npm run guide`
+
+Edit the typed sources and rebuild their outputs as described in [language boundaries](docs/architecture.md).
 
 ## Rules
 

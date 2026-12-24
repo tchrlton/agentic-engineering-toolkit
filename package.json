@@ -6,13 +6,25 @@
   "description": "Reusable guides, roles, skills, scripts and templates for working with coding agents in any repository",
   "private": true,
   "type": "module",
-  "bin": { "toolkit": "bin/toolkit.mjs" },
+  "bin": {
+    "toolkit": "bin/toolkit.mjs"
+  },
   "scripts": {
+    "build:types": "tsc -p tsconfig.json",
+    "check:types": "tsc -p tsconfig.json --noEmit",
+    "build:rust": "node dev/build-rust.mjs",
+    "bench": "node dev/bench.mjs",
     "toolkit": "node bin/toolkit.mjs",
     "guide": "node guide/build.mjs",
     "demo": "node examples/run.mjs",
     "eval": "node evals/run.mjs",
     "test": "node --test"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
 }

@@ -22,3 +22,7 @@ node evals/collect.mjs evals/suite.json examples/fixture-grader.mjs 2 examples/f
 This runs six independent processes for requests and six for grading. Save stdout as UTF-8 JSON and pass it to the runner. Add a second adapter path to compare two variants. The fixture adapter is deterministic and has no model behind it. Each adapter reads a JSON request on stdin and returns model, output, actions and optional skill and resource measurements. The grader receives task and observation and returns passed check IDs and evidence.
 
 Use trusted local scripts only. Processes inherit your environment and are not sandboxed. A live adapter must obtain actions from an independent trace and isolate the fixture from grading files. A grader must inspect the result, not trust a self-reported success flag. Do not save secrets or private transcripts.
+
+## Compare matched variants
+
+See [language boundaries](../docs/architecture.md) for a paired comparison in JavaScript and the optional Rust accelerator.

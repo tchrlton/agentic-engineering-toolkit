@@ -14,3 +14,5 @@ The following entries describe the previous release only. Existing installations
 `workflow/GUARDRAILS.md`, `workflow/PLAYBOOK.md` and `workflow/RESOURCES.md` contain summaries and links for further reading. External references remain with their respective authors.
 
 The [source review](research/sources.md) records platform documentation, studies and practitioner influences on the post-v0.2.0 changes. The examples and checks were written for this toolkit.
+
+See [design references](docs/architecture.md) for the hybrid implementation. TypeScript and Node declarations are development tools only. No external source or WebAssembly binary is bundled.
