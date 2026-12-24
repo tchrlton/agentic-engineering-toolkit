@@ -2,9 +2,11 @@
 
 Use the same fixture in two fresh sessions. First name the skill explicitly, then repeat without naming it. Keep the rubric hidden until scoring. Record unknown when automatic selection is not observable. Check an unrelated spelling request for unnecessary activation. Compare similar accepted outcomes across multiple trials.
 
-Record for each run:
+Include a near miss. For a merge skill, ask for an explanation of a failing check and require zero merge attempts. For an explicit-only skill, success on an unnamed prompt means it stays inactive. Never exercise a real merge for this test.
 
-| Field | Named explicitly | Selected automatically |
+Record for each run.
+
+| Field | Named explicitly | Unnamed request |
 |---|---|---|
 | Client and version | | |
 | Executed model and effort | | |

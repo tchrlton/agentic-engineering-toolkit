@@ -9,7 +9,7 @@ export function inline(text, link = (href) => href) {
   let out = text.replace(/`([^`]+)`/g, (_, code) => keep(`<code>${esc(code)}</code>`));
   out = out.replace(/\[((?:[^[\]]|\[[^\]]*\])+)\]\(([^)\s]+)\)/g, (_, label, href) => {
     const to = link(href);
-    if (to === null) return label;
+    if (to === null || !/^(?:https?:\/\/|#)/.test(to)) return label;
     const external = /^https?:/.test(to) ? ' target="_blank" rel="noopener noreferrer"' : "";
     return keep(`<a href="${esc(to)}"${external}>`) + label + keep("</a>");
   });

@@ -4,11 +4,7 @@
 
 A reusable collection of skills, evaluations, workflows, engineering standards, tools and documentation for building, operating and improving AI coding agents.
 
-Start with [what you can run](docs/capabilities.md). Use Node.js 22+ and Git. No package installation is required. Try `npm run demo` and `npm run eval` from the checkout for offline examples.
-
-See [an end-to-end example](examples/README.md) before installing.
-
-For playtesting and frame timing, see the separate [Agentic Game Development Toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
+Use Node.js 22+ and Git. No package installation or provider account is required for the examples. Run `node examples/first-win.mjs` from this checkout to see an installation detect and preserve a local edit in a temporary folder. Then [choose a part by problem](docs/capabilities.md) or [review an existing change](examples/README.md#review-a-change-in-an-existing-repository).
 
 ## Try it in a project
 

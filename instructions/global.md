@@ -3,7 +3,7 @@
 Apply these across projects, alongside the repository's more specific rules. Explicit user instructions and host policies take priority.
 
 - Keep one main agent responsible for requirements, implementation, decisions and integration. Handle small tasks directly; do not turn each stage into a separate agent.
-- Delegate only when the user or project instructions request it, because each helper costs a full session and splits ownership. A fresh reviewer helps; handing the same task to another agent does not improve it. Prefer one bounded helper. Children do not spawn children. See `~/.agent-workflow/COORDINATION.md`.
+- Delegate only when the user or project instructions request it and when the work can be accepted independently. Prefer one bounded helper. Children do not spawn children. See `~/.agent-workflow/COORDINATION.md`.
 - Give a helper the question, relevant paths, fixed constraints, permitted edits and expected result. Reuse its result instead of repeating the investigation.
 - Keep the user-selected main model. When asked to choose one, use `~/.agent-workflow/MODEL-ROUTING.md`. If a provider or model is unavailable, say so instead of switching silently.
 - Verify the changed behavior with the smallest useful test, build or visual check. Do not add tests or run broad regression for reversible experiments. Broaden for data risk, cross-cutting changes, actual failures or stabilization. See `~/.agent-workflow/VERIFICATION.md`.

@@ -129,7 +129,7 @@
     pager.hidden = true;
     results.replaceChildren();
     // One result per matching block, grouped by chapter order.
-    let count = 0;
+    let count = 0, displayed = 0;
     for (const a of articles) {
       let heading = a.querySelector("h1").textContent, anchor = a.id, shown = 0;
       for (const el of a.querySelectorAll("h1,h2,h3,p:not(.group),li,tr,pre,.path")) {
@@ -139,6 +139,7 @@
         if (at < 0) continue;
         count++;
         if (++shown > 5) continue;
+        displayed++;
         const link = document.createElement("a"), detail = document.createElement("span");
         const chapter = a.querySelector("h1").textContent;
         link.href = "#" + anchor;
@@ -151,6 +152,7 @@
     const summary = document.createElement("p");
     summary.setAttribute("role", "status");
     summary.textContent = count ? count + (count === 1 ? " match" : " matches") : "No matches. Try a shorter phrase.";
+    if (displayed < count) summary.textContent += ". Showing the first five per chapter. Narrow the search for more.";
     results.prepend(summary);
   }
   addEventListener("hashchange", () => { query.value = ""; show(true); });

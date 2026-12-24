@@ -10,5 +10,5 @@
 
 <!-- What is untested, and how to undo this. -->
 
-- [ ] Docs and `docs/handoffs/CURRENT.md` match the change
+- [ ] Affected docs and any active handoff match the change
 - [ ] Any real decision is in `docs/decisions.md`

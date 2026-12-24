@@ -1,16 +1,21 @@
 # What you can run
 
-Use this as a personal library across projects. Adopt one part at a time. A team's automation repository owns its production code, permissions, schedules and deployment.
+Use the toolkit to give a coding agent a clear job, check what it did and keep the evidence for next time. Pick one row that addresses a problem you already have. Start in the toolkit checkout with Node 22+ and Git.
 
-| Goal | Available here | Evidence still needed for a live rollout |
+| Problem | First action | What success looks like |
 |---|---|---|
-| Explore and deliver a change | [Skills](../skills/README.md), roles, prompts, project templates and [standards](../standards/README.md) | Check local names, tool access and project rules before installing |
-| Coordinate work | [Local workflows](../workflows/README.md) with approvals, retries and parallel joins | Authenticate operators and test duplicate delivery and recovery on the target host |
-| Evaluate agents | [Runner](../evals/README.md), executable adapters, comparison reports and negative controls | Run representative cases with independent evidence and repeated real trials |
-| Connect clients | Installer for Claude Code and Codex, [packet formats](../integrations/README.md) for four hosts | Verify live submission, receipts, cancellation and redaction per host |
-| Measure performance | Local action history, usage totals, optional cost data and [context analysis](../workflow/CONTEXT.md) | Reconcile usage against provider records and test missing telemetry |
-| Improve over time | [Research ledger](../research/README.md), review prompts, regression checks and decision records | Confirm improvements on new cases before broad adoption |
+| Unsure what installation changes | Run `node examples/first-win.mjs` | A temporary project detects an edit and refuses to replace it |
+| A one-off task is vague | Fill in a [task brief](../prompts/task-brief.md) | One observable result and a clear stopping point |
+| New sessions repeat setup | Preview `starter` using [project setup](getting-started.md#set-up-a-project) | The project names a working check and preserves existing instructions |
+| A change needs review | Try the [review example](../examples/README.md#review-a-change-in-an-existing-repository) | A reproducible finding or a named coverage gap |
+| Risky actions need limits | Walk through [guardrails](../workflow/GUARDRAILS.md) | A harmless forbidden operation is denied in the intended client |
+| Repeated checks bury errors | Install [tools](../tools/README.md) and run `node tools/agent/brief.mjs node --version` in a Git project | Status and a local log path appear |
+| A decision spans sessions | Follow the [queue example](../workflows/README.md#try-a-decision) | Revision 3 waits for the owner and produces no work packet |
+| Another host needs context | Inspect a [packet](../integrations/README.md) in the queue output | The step and boundary travel together without dispatch |
+| A specialist might help | Choose a [role](../workflow/MODEL-ROUTING.md) and write a [helper brief](../prompts/helper-brief.md) | Ownership and evidence are clear before any authorized launch |
+| A recurring task needs a rule | Apply one [standard](../standards/README.md) to a past defect | A failing fixture catches the original mistake |
+| A change claims to improve results | Run `npm run eval`, then [adapt the fixture](../evals/README.md) | Compare the same cases and see which failed on retry |
+| A practice might be outdated | Use the [research ledger](../research/README.md) | An original case could disprove the recommendation |
+| Personal defaults vary across projects | Preview `home workflow instructions` using [setup](getting-started.md) | Review the paths and editable seeds before opting in |
 
-## Try it without an account
-
-Run `npm run demo` to see the transitions, then `npm run eval` to inspect a scored example. Both use synthetic inputs. Installing skills is optional. No command in this walkthrough contacts a provider.
+The [field guide](../guide/index.html) works offline. Use its search, workflow selector and evaluation worksheet without installing a client. For live services, first check [rollout requirements](roadmap.md).

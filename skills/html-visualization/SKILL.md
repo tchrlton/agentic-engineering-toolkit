@@ -14,3 +14,5 @@ Show it with whatever the host supports:
 - **Anything else:** write the HTML file and give its path.
 
 Do not start a development server only to display it.
+
+Render supplied text with textContent. Keep private data, remote assets and active content from inputs out of the file. Test keyboard access and provide a text summary of the conclusion.

@@ -18,3 +18,5 @@ Start with a problem you can reproduce independently. Public research can sugges
 4. Propose an original change only when evidence supports it. Include the revision, trial counts, limitations and rollback condition. Share only material you have authority to release.
 
 Sample runs demonstrate mechanics. They establish no advantage for a provider, skill or architecture.
+
+See the [dated source review](sources.md) and [file coverage](coverage.md) for the v0.2.0 audit.

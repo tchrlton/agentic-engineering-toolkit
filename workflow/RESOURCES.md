@@ -2,9 +2,21 @@
 
 Search by author, tool or topic. This directory works offline. Opening a source requires a connection.
 
+## Current client contracts and field reports
+
+- [Claude Code hooks and events](https://code.claude.com/docs/en/hooks)
+- [Claude Code permission rules](https://code.claude.com/docs/en/permissions)
+- [Claude Code skill invocation](https://code.claude.com/docs/en/skills)
+- [Codex skill discovery and invocation](https://developers.openai.com/codex/skills/)
+- [Agent Skills output evaluation](https://agentskills.io/skill-creation/evaluating-skills)
+- [Addy Osmani — agentic engineering topic guide](https://addyosmani.com/topics/agentic-engineering/)
+- [Addy Osmani — testing for coding agents](https://addyo.substack.com/p/testing-for-coding-agents)
+- [Claude developer playbooks](https://claude.dev/)
+- [Evaluating repository context files](https://arxiv.org/abs/2602.11988)
+
 ## Ten starting points by question
 
-- [Restart a long task](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [Restart a long task](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)
 - [Build a repeatable verification harness](https://openai.com/index/harness-engineering/)
 - [Control context growth](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)
 - [Diagnose context failures](https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.md)
@@ -12,7 +24,7 @@ Search by author, tool or topic. This directory works offline. Opening a source 
 - [Write a testable specification](https://github.com/github/spec-kit)
 - [Coordinate work across sessions](https://github.com/pingdotgg/t3code)
 - [Understand cache behavior](https://code.claude.com/docs/en/prompt-caching)
-- [Evaluate consistent outcomes](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+- [Evaluate consistent outcomes](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 - [Review the handoff to automation](https://mitchellh.com/writing/my-ai-adoption-journey)
 
 ## Anthropic guides
@@ -20,8 +32,8 @@ Search by author, tool or topic. This directory works offline. Opening a source 
 - [Building effective agents](https://www.anthropic.com/research/building-effective-agents)
 - [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)
 - [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)
-- [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [Writing effective tools for agents — with agents](https://www.anthropic.com/engineering/writing-tools-for-agents)
+- [Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)
+- [Writing effective tools for agents — with agents](https://www.anthropic.com/research/writing-tools-for-agents)
 - [Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk)
 - [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices)
 - [Create custom subagents (Claude Code Docs)](https://code.claude.com/docs/en/sub-agents)
@@ -105,11 +117,11 @@ Search by author, tool or topic. This directory works offline. Opening a source 
 - [How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching)
 - [Prompt caching (Anthropic API Docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - [Prompt caching (OpenAI API Docs)](https://developers.openai.com/api/docs/guides/prompt-caching/)
-- [Using GPT-5 (Prompting & Reasoning Effort Guide)](https://developers.openai.com/api/docs/guides/latest-model/gpt-5.md)
+- [GPT-5 prompting and effort (model-specific reference)](https://developers.openai.com/api/docs/guides/latest-model/gpt-5.md)
 - [Batch API (OpenAI API Docs)](https://developers.openai.com/api/docs/guides/batch/)
 
 ## Evaluation and verification
 
-- [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+- [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 - [AI Evals: Everything You Need to Know (Evals FAQ)](https://hamel.dev/blog/posts/evals-faq/)
 - [Q: How should I evaluate a coding agent?](https://hamel.dev/blog/posts/evals-faq/how-should-i-evaluate-a-coding-agent.html)

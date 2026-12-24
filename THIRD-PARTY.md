@@ -12,3 +12,5 @@ The following entries describe the previous release only. Existing installations
 | `skills/adhd/` | [uditakhourii/adhd](https://github.com/uditakhourii/adhd) | MIT, `skills/adhd/LICENSE` | `2323530f91cf9e2a490ba6c77bf6c34fbdb402dc` | `SKILL.md` rewritten as a smaller, explicit-only version. Originals are in `references/` |
 
 `workflow/GUARDRAILS.md`, `workflow/PLAYBOOK.md` and `workflow/RESOURCES.md` contain summaries and links for further reading. External references remain with their respective authors.
+
+The [source review](research/sources.md) records platform documentation, studies and practitioner influences on the post-v0.2.0 changes. The examples and checks were written for this toolkit.

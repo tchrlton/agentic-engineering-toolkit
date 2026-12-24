@@ -18,3 +18,9 @@
 | 2026-12-23 | Separate installed workflow guidance from executable workflows | Existing home installs retain their paths while the queue runs only on request |
 | 2026-12-23 | Score observations separately from collection | Independent graders can compare hosts without importing bot implementations |
 | 2026-12-23 | Retain the starter and prompt directories as the template library | Existing install paths continue to work without duplicating files |
+| 2026-12-23 | Keep dependency-free Node 22+ and use host-specific code only in optional integrations | File copies, CLI processes and tests need no build step. A rewrite would add distribution work without a demonstrated bottleneck. |
+| 2026-12-23 | Use host model defaults and explicit invocation for landing | Account catalogs differ and merge operations need deliberate selection plus actual authority. |
+| 2026-12-23 | Scope guardrails to Claude and use the host continuation flag | Avoid writing another client's settings or sharing retry state through temporary files. |
+| 2026-12-23 | Compare first, any and all observed trial successes | A retry can hide a first-attempt regression. Validate the rubric before starting adapters. |
+| 2026-12-23 | Fail closed on skipped checks and unconfirmed merges | A local receipt covers one revision pair and queue admission does not establish completion. |
+| 2026-12-23 | Keep every skill in the offline guide | Missing chapters silently stripped catalog links. Check links and copyable sources at build time. |

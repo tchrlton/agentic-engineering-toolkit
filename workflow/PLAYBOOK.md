@@ -15,46 +15,15 @@ Start with the smallest check that proves the user-visible outcome. One owner in
 
 Check the branch, base, working tree and existing evidence before editing. Use the project’s setup instructions. Reuse installed dependencies when valid. Start the app on a free port with disposable storage, or run the relevant CLI against a fixture. Prove the baseline once. Distinguish a pre-existing failure from a regression.
 
-**Brief for a longer task**
-
-```
-Outcome and user-visible acceptance case
-Fixed constraints and out-of-scope work
-Base revision, owner, allowed paths and dependencies
-Setup, baseline result and exact verification command
-Evidence location, remaining uncertainty and release authority
-```
-
 For a long chain, keep a task-local spec.md, features.json and progress.jsonl together. Use the project’s existing equivalents when present. Preserve acceptance criteria across retries. Start each item unverified and set passes to true only after observing its expected result. Reopen it if the relevant inputs change.
-
-**One feature in features.json**
-
-```
-[
-  {
-    "id": "resume-01",
-    "requires": [],
-    "action": "Reopen the saved draft after restarting offline.",
-    "expected": "The draft is intact and belongs to the same profile.",
-    "passes": false,
-    "evidence": null
-  }
-]
-```
 
 ## Run and verify one outcome
 
 - Keep instructions and stable facts at the front. Append the current diff, failure and decision. Load skills, logs and references only when needed. Correct stale facts at their source.
-- Use low effort for extraction, medium for routine implementation and high for hard diagnosis when supported. Keep the selected owner. Reserve batch processing for authorized, independent work that can wait.
-- Check the real artifact. Exercise a failure or boundary case, verify the resulting state and check an adjacent behavior. For scenes, inspect motion, native framing and the return route.
+- Use [model routing](MODEL-ROUTING.md) for requested comparisons. Keep the selected owner. Reserve batch processing for authorized, independent work that can wait.
+- Check the real artifact. Exercise a failure or boundary case, verify the resulting state and check an adjacent behavior. For a CLI, inspect exit status, output and files left behind.
 - For an authorized independent review, provide the diff, invariants and a failure to try. A different model family can challenge assumptions when requested. Require reproduction or a precise counterexample. Resolve findings before acceptance.
 - Move repeated mistakes into the interface, types, actionable lint or a regression check. Remove redundant instructions once coverage is demonstrated. Keep necessary safety and permission rules.
-
-**Challenge a change**
-
-```
-Inspect the diff against the stated acceptance case. Try the likeliest failure and one boundary condition. Return a reproducible finding with file, impact and evidence, or state what remains untested. Do not edit, delegate or publish.
-```
 
 ## Resume without replaying the conversation
 
@@ -71,15 +40,5 @@ At integration, review the combined diff and run the project gate against the fi
 ## Measure whether the change helped
 
 Start with real failures. Classify a small set by cause before building an evaluation suite. Hold task, environment and acceptance constant. Check the final app or file independently of the transcript. Compare first-attempt success, any success across k trials (pass@k) and success on every trial (pass^k). Track missed defects and human rework alongside speed.
-
-**Outcome scorecard**
-
-```
-Task family / revision / device / routing and actual effort
-Attempts and outcomes / independent acceptance evidence
-Uncached input / cached input / output / review and retry usage
-Elapsed time / human rework / missed defects / accepted outcomes
-Decision and next regression to add
-```
 
 Include rejected attempts and review costs in the numerator. Divide by accepted outcomes only when the denominator is positive and counters are complete. Keep provider units separate. Report spend only with actual billing data. Revisit stale rules, orphaned evidence and unused tools at a milestone before removing anything.

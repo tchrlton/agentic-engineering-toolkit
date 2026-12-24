@@ -2,11 +2,13 @@
 
 Run `npm run eval` for synthetic data. The first variant is the baseline. The last variant is the release candidate. A failed candidate returns exit 1. The report identifies missed checks, unexpected actions, skill routing, consistently successful cases, regressions by trial and total resource use. Missing metrics stay unknown.
 
+In the included sample each variant has three cases and two trials. The baseline accepts five attempts out of six. Inspect `firstPassCases` (trial 1), `anyPassCases` (at least once) and `reliableCases` (every time). These are observed counts. A single lucky retry cannot make a case reliable.
+
 ## Run a real comparison
 
 1. Adapt `evals/suite.json` in a private workspace. Freeze the fixture and revision. Define observable checks and permitted actions before running. Include a request where no skill should fire.
-2. Give only each request and fixture to a fresh session. Hold the environment constant. Repeat each case with the same trial numbers for every variant. Vary only the model or workflow under study.
-3. An independent reviewer or test adapter records observations like `evals/sample.json`. Record all observed actions, only independently confirmed check IDs in passed, and a reference to evidence. Use null for observed no skill, omit skill when routing is unknown. Unknown routing cannot pass. A missing trace is not proof that no actions occurred.
+2. Give only each request and fixture to a fresh session. Hold the environment constant. Repeat each case with the same consecutive trial numbers starting at 1 for every variant. Vary only the model or workflow under study.
+3. An independent reviewer or test adapter records observations like `evals/sample.json`. Record all observed actions, only independently confirmed case-specific check IDs in passed, and a reference to evidence. Use null for observed no skill, omit skill when routing is unknown. Unknown routing cannot pass. A missing trace is not proof that no actions occurred.
 4. Run `node evals/run.mjs suite.json runs.json` with your own files. Keep the report private. Inspect every regression, failed safety check and intervention before comparing cost. A cheap failed attempt still counts toward total cost.
 
 The scoring command grades supplied observations. It cannot establish the truth of a reviewer's claims or enforce tool permissions.

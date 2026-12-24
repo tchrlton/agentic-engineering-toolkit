@@ -8,7 +8,7 @@ import { slug } from "../guide/markdown.mjs";
 const files = readdirSync(".", { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => join(e.parentPath, e.name).replaceAll("\\", "/"))
-  .filter((f) => !/^(\.git|node_modules|\.agent-work)\//.test(f));
+  .filter((f) => !/^(\.git|node_modules|\.agent-work)(?:\/|$)/.test(f));
 const markdown = files.filter((f) => f.endsWith(".md"));
 const read = (f) => readFileSync(f, "utf8").replaceAll("\r\n", "\n");
 
@@ -51,4 +51,16 @@ test("skills have a name matching their folder and a description", () => {
     assert.equal(/^name: (.*)$/m.exec(front)?.[1], dirname(file).split("/").at(-1), file);
     assert.match(front, /^description: \S/m, file);
   }
+});
+
+test("all installable skills are readable and copyable offline", () => {
+  const html = build();
+  const sources = JSON.parse(/id="sources">([^<]+)</.exec(html)[1]);
+  const chapters = new Map(Object.values(sources).flat());
+  for (const {from} of Object.values(JSON.parse(read("toolkit.json")).skills)) {
+    const path = from + "/SKILL.md";
+    assert.equal(chapters.get(path), read(path));
+  }
+  assert.match(read("skills/land-pr/SKILL.md"), /^disable-model-invocation: true$/m);
+  assert.match(read("skills/land-pr/agents/openai.yaml"), /allow_implicit_invocation: false/);
 });

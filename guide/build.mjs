@@ -23,7 +23,9 @@ export function build() {
     if (promptChapter && posix.dirname(file) === promptChapter.folder && !byFile.has(file))
       return "#" + promptChapter.id + "/" + posix.basename(file, ".md");
     const id = byFile.get(file);
-    return id ? "#" + id + (hash ? "/" + hash : "") : null;
+    if (id) return "#" + id + (hash ? "/" + hash : "");
+    if (file === "guide/index.html") return "#getting-started";
+    throw Error("Missing guide chapter for " + file + " linked from " + from);
   };
   const sources = chapters.map((c) => {
     if (c.file) return { ...c, parts: [[c.file, read(c.file)]] };
