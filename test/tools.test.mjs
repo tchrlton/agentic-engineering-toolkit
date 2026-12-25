@@ -14,6 +14,7 @@ import { acquireLock } from "../tools/lock.mjs";
 import { firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
 import { classify } from "../workflow/command-audit.mjs";
+import { canSkipSession } from "../workflow/session-header.mjs";
 import { verdict } from "../roles/hooks/subagent-guard.mjs";
 
 const made = [];
@@ -268,6 +269,58 @@ test("usage reports read synthetic sessions only and reject missing counters and
   const invalid = run();
   assert.notEqual(invalid.status, 0);
   assert.doesNotMatch(invalid.stderr, /private-marker/);
+});
+
+test("session probes reject only complete unrelated headers and propagate filesystem errors", () => {
+  const file = join(temp(), "candidate.jsonl");
+  const probe = (text) => {
+    writeFileSync(file, text);
+    return canSkipSession(file, ({ payload }) => payload.cwd === "📁");
+  };
+  assert.throws(() => canSkipSession(file, () => false), { code: "ENOENT" });
+  const meta = JSON.stringify({ type: "session_meta", payload: { cwd: "📁" } });
+  const other = meta.replace("📁", "elsewhere");
+  for (const end of ["\n", "\r", "\r\n"]) assert.equal(probe(other + end + "{broken"), true);
+  // Split the four-byte folder name across the first two reads.
+  assert.equal(probe(" ".repeat(8191 - meta.indexOf("📁")) + meta + "\n"), false);
+  for (const text of ["", other, other.slice(0, -1), "\n" + other + "\n", "{broken\n" + other + "\n",
+    " ".repeat(150000) + other + "\n"]) assert.equal(probe(text), false);
+});
+
+test("installed reports keep matching children and delegate uncertain headers to the reader", () => {
+  const target = temp(), cwd = temp();
+  install(target, plan({ target, names: ["workflow"], clients: ["codex"], home: true }));
+  execFileSync("git", ["init", "-q", cwd]);
+  const dir = join(target, "sessions/2026/01/01");
+  mkdirSync(dir, { recursive: true });
+  const id = "00000000-0000-0000-0000-000000000001";
+  const row = (type, payload) => JSON.stringify({ timestamp: "2026-01-01T12:00:00Z", type, payload }) + "\n";
+  const body = row("event_msg", { type: "task_started" }) +
+    row("token_usage_record", { usage: { input_tokens: 12, cached_input_tokens: 4, output_tokens: 1 } }) +
+    row("event_msg", { type: "task_complete" });
+  const child = (parent) => row("session_meta", { cwd, agent_path: "/root/worker",
+    source: { subagent: { thread_spawn: { parent_thread_id: parent } } } });
+  const save = (name, text) => writeFileSync(join(dir, "rollout-" + name + ".jsonl"), text);
+  save(id, row("session_meta", { cwd, id }) + body);
+  save("a", child(id) + body);
+  save("b", child("unrelated") + body);
+  save("c", "\r\n" + child(id) + body);
+  save("d", " ".repeat(150000) + child(id) + body);
+  const run = (script, ...args) => spawnSync(process.execPath, [join(target, ".agent-workflow", script), "--json", ...args],
+    { cwd, encoding: "utf8", env: { ...process.env, CODEX_HOME: target, CLAUDE_CONFIG_DIR: target, CODEX_THREAD_ID: id } });
+  const usage = run("session-usage.mjs", "--current");
+  assert.equal(usage.status, 0, usage.stderr);
+  assert.deepEqual(JSON.parse(usage.stdout).map(r => [r.agent, r.uncached]),
+    [["main", 8], ["worker", 8], ["worker", 8], ["worker", 8]]);
+  save("e", "{private-marker\n" + row("session_meta", { cwd: target }));
+  const invalid = run("session-usage.mjs");
+  assert.notEqual(invalid.status, 0);
+  assert.match(invalid.stderr, /Malformed local usage record/);
+  const audit = run("command-audit.mjs");
+  assert.equal(audit.status, 0, audit.stderr);
+  const { codex } = JSON.parse(audit.stdout);
+  assert.deepEqual([codex.files, codex.unreadable], [5, 1]);
+  assert.doesNotMatch(invalid.stderr + audit.stdout + audit.stderr, /private-marker/);
 });
 
 test("the command audit counts both clients apart, never judges compound commands and prints no transcript text", () => {

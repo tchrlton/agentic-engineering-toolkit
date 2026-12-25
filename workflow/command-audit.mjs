@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
+import { canSkipSession } from "./session-header.mjs";
 
 export const LARGE = 8000;
 export const KINDS = ["helper", "bounded", "mixed", "largeRead", "smallRead", "other"];
@@ -70,15 +71,17 @@ export async function audit({ provider, home, folders, since, helpers = [] }) {
   const sum = blank();
   const here = (cwd) => folders.some((dir) => relative(dir, cwd) === "");
   if (provider === "codex") {
+    const matches = ({ type, payload: p }) => type === "session_meta" && p?.cwd && here(p.cwd);
     for (const file of list(join(home, "sessions"))) {
-      if (statSync(file).mtimeMs < since) continue;
+      if (statSync(file).mtimeMs < since || canSkipSession(file, matches)) continue;
       const seen = new Set();
       let known = false;
-      await records(file, sum, ({ type, timestamp, payload: p }) => {
+      await records(file, sum, (record) => {
         if (!known) {
-          if (type !== "session_meta" || !p?.cwd || !here(p.cwd)) return false;
+          if (!matches(record)) return false;
           known = true;
         }
+        const { type, timestamp, payload: p } = record;
         const item = type === "event_msg" && p?.type === "item_completed" && p.item?.type === "CommandExecution" && p.item;
         if (!item || seen.has(item.id) || !(Date.parse(timestamp) >= since)) return;
         seen.add(item.id);

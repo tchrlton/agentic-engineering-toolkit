@@ -3,6 +3,7 @@ import { createReadStream, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
+import { canSkipSession } from "./session-header.mjs";
 
 const id = process.env.CODEX_THREAD_ID;
 const root = join(process.env.CODEX_HOME || join(homedir(), ".codex"), "sessions");
@@ -32,7 +33,14 @@ function blank(agent) {
 }
 
 async function summarize(file, scope, expected = id) {
-  const stream = createReadStream(join(root, file), { encoding: "utf8" });
+  const matches = ({ type, payload: p }) => {
+    if (type !== "session_meta" || !p.cwd || relative(process.cwd(), p.cwd)) return false;
+    if (selected && p.source?.subagent) return false;
+    return scope ? p.source?.subagent?.thread_spawn?.parent_thread_id === expected : p.id === expected;
+  };
+  const path = join(root, file);
+  if (scope && canSkipSession(path, matches)) return;
+  const stream = createReadStream(path, { encoding: "utf8" });
   const reader = createInterface({ input: stream, crlfDelay: Infinity });
   let agent, stats, completed, turn = 0;
   try {
@@ -45,9 +53,7 @@ async function summarize(file, scope, expected = id) {
       catch { throw Error("Malformed local usage record"); }
       const { type, timestamp, payload: p } = record;
       if (!agent) {
-        if (type !== "session_meta" || !p.cwd || relative(process.cwd(), p.cwd)) return;
-        if (selected && p.source?.subagent) return;
-        if (scope ? p.source?.subagent?.thread_spawn?.parent_thread_id !== expected : p.id !== expected) return;
+        if (!matches(record)) return;
         agent = p.agent_path?.replace(/^\/root\//, "") ?? "main";
       }
       if (scope && timestamp > scope.through) break;
