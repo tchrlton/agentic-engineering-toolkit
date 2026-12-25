@@ -331,7 +331,7 @@ test("landing reports a merge only after GitHub shows the merged commit", () => 
   assert.equal(tool("prepr").status, 0);
   const pr = { latestReviews: [], reviewDecision: "", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", statusCheckRollup: [],
     headRefOid: git("rev-parse", "HEAD"), baseRefOid: git("rev-parse", "origin/main"), baseRefName: "main" };
-  const land = (after) => spawnSync(process.execPath, ["--import", new URL("land-fixture.mjs", import.meta.url).href,
+  const land = (after) => spawnSync(process.execPath, ["--import", new URL("../dev/land-fixture.mjs", import.meta.url).href,
     join(dir, "tools/agent/land.mjs"), "7"], { cwd: dir, encoding: "utf8",
     env: { ...process.env, LAND_PR: JSON.stringify(pr), LAND_AFTER: JSON.stringify({ stderr: "", ...after }) } });
   const mergeCommit = { oid: "c".repeat(40) };
