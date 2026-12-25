@@ -312,6 +312,29 @@ test("an accepted merge request remains unconfirmed until the merged commit is v
   assert.equal(confirmedMerge({state: "MERGED", mergeCommit}), true);
 });
 
+test("landing reports a merge only after GitHub shows the merged commit", () => {
+  const { dir, git, tool } = project(PASS);
+  writeFileSync(join(dir, "src.txt"), "change");
+  git("add", "-A");
+  git("commit", "-qm", "feat(test): change");
+  assert.equal(tool("prepr").status, 0);
+  const pr = { latestReviews: [], reviewDecision: "", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", statusCheckRollup: [],
+    headRefOid: git("rev-parse", "HEAD"), baseRefOid: git("rev-parse", "origin/main"), baseRefName: "main" };
+  const land = (after) => spawnSync(process.execPath, ["--import", new URL("land-fixture.mjs", import.meta.url).href,
+    join(dir, "tools/agent/land.mjs"), "7"], { cwd: dir, encoding: "utf8",
+    env: { ...process.env, LAND_PR: JSON.stringify(pr), LAND_AFTER: JSON.stringify({ stderr: "", ...after }) } });
+  const mergeCommit = { oid: "c".repeat(40) };
+  for (const after of [{ status: 0, stdout: JSON.stringify({ state: "OPEN", mergeCommit: null }) }, { status: 1, stdout: "" }]) {
+    const result = land(after);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /merge unconfirmed/);
+    assert.doesNotMatch(result.stdout, /merged as commit/);
+  }
+  const merged = land({ status: 0, stdout: JSON.stringify({ state: "MERGED", mergeCommit }) });
+  assert.equal(merged.status, 0, merged.stderr);
+  assert.match(merged.stdout, /merged as commit c{40}/);
+});
+
 test("frame comparisons count alpha-only changes with a simulated canvas", async () => {
   const dir = temp();
   writeFileSync(join(dir, "a.png"), Buffer.from([255]));

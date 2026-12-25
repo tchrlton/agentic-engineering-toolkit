@@ -1,8 +1,6 @@
 // Input is reviewed public metadata only. No issue content is ever run as a command.
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-export const config = JSON.parse(readFileSync(new URL("pilot.json", import.meta.url)));
+import { config, gh, isMain, issuesOf } from "./config.mjs";
 const stages = config.stages.map(s => "research:" + s);
 const areas = config.areas.map(s => "area:" + s);
 const priorities = config.priorities.map(s => "priority:" + s);
@@ -41,11 +39,6 @@ export function prepare(item, issues) {
     labels:["research:discovered","area:"+item.area,"priority:"+item.priority] };
 }
 
-function gh(args, input) {
-  const result = execFileSync("gh", args, {encoding:"utf8",maxBuffer:16*1024*1024,
-    input:input && JSON.stringify(input)});
-  return result.trim() ? JSON.parse(result) : null;
-}
 function run() {
   const [action, file] = process.argv.slice(2);
   if (!["labels","preview","publish","backlog"].includes(action)) throw Error("Use labels, preview, publish or backlog");
@@ -61,7 +54,7 @@ function run() {
     }
     return;
   }
-  const issues = gh(["api",api+"/issues?state=all&per_page=100","--paginate","--slurp"]).flat().filter(i=>!i.pull_request);
+  const issues = issuesOf(repo);
   if (action === "backlog") {
     for (const issue of issues.filter(i => i.state === "open" && i.labels.some(l=>stages.includes(l.name)))) {
       const stale = Date.now()-Date.parse(issue.updated_at) >= config.staleDays*86400000;
@@ -79,4 +72,4 @@ function run() {
   const result = gh(["api",api+"/issues","--input","-"],proposal);
   console.log(result.html_url);
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run();
+if (isMain(import.meta.url)) run();

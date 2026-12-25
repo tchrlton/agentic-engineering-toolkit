@@ -1,5 +1,8 @@
 {
+  "project": "Agentic Engineering R&D",
+  "repos": ["tchrlton/agentic-engineering-toolkit","tchrlton/agentic-gamedev-toolkit"],
   "areas": ["skills","evals","workflows","orchestration","architecture","context","security","performance","integrations","documentation","developer-experience"],
+  "disciplines": ["skills","evals","workflows","orchestration","architecture","context","security","performance","integrations","documentation","developer-experience","playtesting","game-feel","animation","readability","onboarding","saves","release"],
   "priorities": ["low","medium","high","critical"],
   "stages": ["discovered","investigating","documented","evaluating","ready-for-review","approved","implemented","validated","deferred","rejected"],
   "limit": 3,

@@ -1,0 +1,58 @@
+name: Research dashboard
+on:
+  schedule:
+    - cron: "0 16 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: research-dashboard
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+    outputs:
+      body: ${{ steps.render.outputs.body }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: render
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node research/dashboard.mjs > "$RUNNER_TEMP/dashboard.md"
+          cat "$RUNNER_TEMP/dashboard.md" >> "$GITHUB_STEP_SUMMARY"
+          mark="end-$(openssl rand -hex 16)"
+          { echo "body<<$mark"; cat "$RUNNER_TEMP/dashboard.md"; echo "$mark"; } >> "$GITHUB_OUTPUT"
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BODY: ${{ needs.build.outputs.body }}
+    steps:
+      - name: Rewrite the dashboard issue, or create it once
+        shell: bash
+        run: |
+          set -euo pipefail
+          number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '[.[] | select(.body // "" | startswith("<!-- research-dashboard -->"))][0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f body="$BODY" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Research and engineering dashboard" -f body="$BODY" --jq .html_url
+          fi

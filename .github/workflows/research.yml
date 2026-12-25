@@ -1,4 +1,5 @@
 name: Research review
+# Other repositories call this file, so the review rules live in one place.
 on:
   issues:
     types: [labeled]
@@ -8,6 +9,19 @@ on:
         description: Research issue number to retry
         required: true
         type: number
+  workflow_call:
+    inputs:
+      issue:
+        type: number
+        default: 0
+      checks:
+        description: Trusted baseline commands from the calling workflow file
+        required: true
+        type: string
+      toolkit-ref:
+        description: Toolkit commit that supplies the experiment runner
+        required: true
+        type: string
 
 permissions: {}
 concurrency:
@@ -23,6 +37,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      issues: read
+    outputs:
+      evidence: ${{ steps.experiment.outputs.evidence }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -31,9 +48,41 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: node --test test/workflows.test.mjs test/research-intake.test.mjs
-      - run: node evals/run.mjs > "$RUNNER_TEMP/synthetic-results.json"
-      - run: node examples/run.mjs
+      - name: Check the current baseline
+        shell: bash
+        env:
+          CHECKS: ${{ inputs.checks }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$CHECKS" ]]; then
+            bash -euo pipefail -c "$CHECKS"
+          else
+            node --test test/workflows.test.mjs test/research-intake.test.mjs test/research-pipeline.test.mjs
+            node evals/run.mjs > "$RUNNER_TEMP/synthetic-results.json"
+            node examples/run.mjs
+          fi
+      # After the checks, so a test runner never picks up the toolkit's own tests.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tchrlton/agentic-engineering-toolkit
+          ref: ${{ inputs.toolkit-ref || github.sha }}
+          path: .toolkit
+          persist-credentials: false
+      - name: Run the experiment registered for this proposal
+        id: experiment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        run: |
+          set -euo pipefail
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]
+          body=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" --jq '.body // ""')
+          key=$(sed -nE 's/^<!-- research:([a-z][a-z0-9-]{3,59}) -->\r?$/\1/p' <<< "$body" | head -n 1)
+          [[ -n "$key" ]] || { echo "The issue has no technique key"; exit 1; }
+          node .toolkit/research/experiment.mjs run "$key" | tee "$RUNNER_TEMP/evidence.md" >> "$GITHUB_STEP_SUMMARY"
+          mark="end-$(openssl rand -hex 16)"
+          { echo "evidence<<$mark"; cat "$RUNNER_TEMP/evidence.md"; echo "$mark"; } >> "$GITHUB_OUTPUT"
   report:
     needs: check
     if: always() && (needs.check.result == 'success' || needs.check.result == 'failure')
@@ -46,8 +95,9 @@ jobs:
       ISSUE: ${{ github.event.issue.number || inputs.issue }}
       OWNER: ${{ github.repository_owner }}
       RESULT: ${{ needs.check.result }}
+      EVIDENCE: ${{ needs.check.outputs.evidence }}
     steps:
-      - name: Post a bounded review receipt
+      - name: Post the evidence and set the next stage
         shell: bash
         run: |
           set -euo pipefail
@@ -59,12 +109,54 @@ jobs:
             ([.labels[].name | select(startswith("research:"))] == ["research:discovered"])
           ' <<< "$issue" >/dev/null || exit 0
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          note="Trusted fixture checks: $RESULT. [Run details]($url). These checks cover the toolkit baseline only. The proposal still requires independent evaluation and a maintainer decision."
-          if [[ "$RESULT" != success ]] || jq -e 'any(.labels[]; .name == "priority:high")' <<< "$issue" >/dev/null; then
-            note="@$OWNER $note"
+          note="$EVIDENCE"$'\n\n'"Baseline checks: $RESULT. [Run details]($url)."
+          tested=false
+          if [[ "$RESULT" == success && "$EVIDENCE" != *"<!-- evidence:none -->"* ]]; then
+            tested=true
+            note+=$'\n\n'"Decide by adding one label: \`research:approved\`, \`research:deferred\` or \`research:rejected\`. Nothing is built before that."
+          fi
+          if [[ "$RESULT" != success || "$tested" == true ]] || jq -e 'any(.labels[]; .name == "priority:high")' <<< "$issue" >/dev/null; then
+            note="$note"$'\n\n'"@$OWNER"
           fi
           gh api "$endpoint/comments" -f body="$note" >/dev/null
           if [[ "$RESULT" == success ]]; then
-            gh api "$endpoint/labels" -f 'labels[]=research:ready-for-review' >/dev/null
+            next=research:documented
+            [[ "$tested" == true ]] && next=research:ready-for-review
+            gh api "$endpoint/labels" -f "labels[]=$next" >/dev/null
             gh api --method DELETE "$endpoint/labels/research:discovered" >/dev/null
           fi
+  # One tap on a stage label replaces the old stage. A stage set by anyone but the owner is undone.
+  stage:
+    if: >-
+      github.event_name == 'issues' && startsWith(github.event.label.name, 'research:') &&
+      github.event.label.name != 'research:discovered'
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      OWNER: ${{ github.repository_owner }}
+      SENDER: ${{ github.event.sender.login }}
+      STAGE: ${{ github.event.label.name }}
+    steps:
+      - name: Keep one stage and record the decision
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/issues/$ISSUE"
+          if [[ "$SENDER" != "$OWNER" ]]; then
+            gh api --method DELETE "$endpoint/labels/$STAGE" >/dev/null
+            exit 0
+          fi
+          gh api "$endpoint" --jq '.labels[].name | select(startswith("research:"))' | while read -r label; do
+            [[ "$label" == "$STAGE" ]] || gh api --method DELETE "$endpoint/labels/$label" >/dev/null
+          done
+          case "$STAGE" in
+            research:approved) note="Approved. Editing the proposal after this point cancels the approval. Start the build in its own session with \`node research/approval.mjs $ISSUE\`." ;;
+            research:deferred) note="Deferred. Add \`research:discovered\` to test it again." ;;
+            research:rejected) note="Rejected. The record stays here so the idea is not proposed again." ;;
+            *) exit 0 ;;
+          esac
+          gh api "$endpoint/comments" -f body="$note" >/dev/null
