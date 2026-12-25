@@ -2,6 +2,12 @@
 
 The current toolkit does not bundle third-party skill collections. Link to external work. Document the problem, design an independent solution and test it on synthetic data. Never import employer code, evaluation cases, private prompts or logs. If ownership is unclear, leave it out.
 
+## Quoted prompts
+
+[Theo's codebase agent prompts](prompts/goated/theo-codebase-agent-prompts.md) are quoted word for word from [his post on X](https://x.com/theo/status/2136193752117252340) of 24 December 2026. They remain his work and are not covered by this repository's MIT license.
+
+[Everyday diff prompts](prompts/goated/everyday-diff-prompts.md) are transcribed from a screenshot of a note dated 10 September 2026. The author is unknown, so they are not covered by the MIT license either.
+
 ## Historical bundles in v0.1.0
 
 The following entries describe the previous release only. Existing installations are untouched. Review local edits before retiring old copies.

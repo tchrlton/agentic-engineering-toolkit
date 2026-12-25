@@ -43,7 +43,7 @@ By default both clients get copies. Append `--client codex` or `--client claude`
 | [Workflows](workflows/README.md) and [integrations](integrations/README.md) | Queue, approval gates, host packets and recovery | Run locally |
 | [Evals](evals/README.md) and `examples/` | Executable grading and trial fixtures | Run locally |
 | [Standards](standards/README.md) and [research](research/README.md) | Acceptance criteria and evidence | Reference |
-| [`prompts/`](prompts/README.md) | Briefs, handoffs and review templates | Copy and paste |
+| [`prompts/`](prompts/README.md) | Briefs, handoffs, review templates and [goated prompts](prompts/goated/README.md) | Copy and paste |
 | `docs/`, `guide/` | Docs about the toolkit, and the offline guide built from all of the above | Stay here |
 
 `toolkit.json` maps each module to its destination.

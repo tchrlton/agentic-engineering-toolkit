@@ -1,6 +1,6 @@
 # Prompts and templates
 
-Copy the block, fill in the angle brackets.
+Copy the block, fill in the angle brackets. For prompts from other people, see [Goated prompts](goated/README.md).
 
 | Prompt | Use it to |
 |---|---|
