@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -225,6 +226,40 @@ test("port and lock helpers", async () => {
   await assert.rejects(acquireLock(port, 0), /Slot busy/);
   await release();
   await (await acquireLock(port, 0))();
+});
+
+test("the lock is handed over on release", async () => {
+  const port = 47391;
+  let releasedAt;
+  let served = 0;
+  const release = await acquireLock(port);
+  const queue = [1, 2, 3].map(async () => {
+    const next = await acquireLock(port, 10_000);
+    assert.ok(Date.now() - releasedAt < 500, `handover took ${Date.now() - releasedAt} ms`);
+    served++;
+    await new Promise((done) => setTimeout(done, 50));
+    releasedAt = Date.now();
+    await next();
+  });
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(served, 0);
+  releasedAt = Date.now();
+  await release();
+  await Promise.all(queue);
+  assert.equal(served, 3);
+
+  // An older holder drops every connection, so the waiter has to fall back to polling.
+  let connections = 0;
+  const older = createServer((socket) => {
+    connections++;
+    socket.destroy();
+  });
+  await new Promise((done) => older.listen({ host: "127.0.0.1", port, exclusive: true }, done));
+  const waiter = acquireLock(port, 10_000);
+  await new Promise((done) => setTimeout(done, 600));
+  assert.ok(connections > 0 && connections <= 12, `${connections} connections`);
+  await new Promise((done) => older.close(done));
+  await (await waiter)();
 });
 
 test("commit subjects and the subagent guard", () => {
