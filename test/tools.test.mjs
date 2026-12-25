@@ -354,7 +354,7 @@ test("frame comparisons count alpha-only changes with a simulated canvas", async
   assert.equal(stats.a.max, 255);
 });
 
-function tinyPng(width = 3, height = 2) {
+function tinyPng(width = 3, height = 2, compressed) {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const head = Buffer.alloc(4);
@@ -368,7 +368,7 @@ function tinyPng(width = 3, height = 2) {
   ihdr.writeUInt32BE(height, 4);
   ihdr.set([8, 6, 0, 0, 0], 8);
   const rows = Buffer.alloc((width * 4 + 1) * height);
-  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", ihdr), chunk("IDAT", compressed ?? zlib.deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
 }
 
 test("identical intact frames skip the browser and keep the stats shape", async () => {
@@ -387,7 +387,9 @@ test("identical but damaged frames still go to the browser", async () => {
   const good = tinyPng();
   const badCrc = Buffer.from(good);
   badCrc[badCrc.length - 1] ^= 1;
-  for (const bytes of [good.subarray(0, good.length - 5), badCrc, Buffer.concat([good, Buffer.from([0])]), Buffer.from("not a png at all, just text bytes")]) {
+  const invalidFilter = Buffer.alloc(26, 10);
+  for (const bytes of [tinyPng(3, 2, Buffer.from("bad")), tinyPng(3, 2, zlib.deflateSync(invalidFilter)),
+    tinyPng(3, 2, zlib.deflateSync(Buffer.alloc(27))), good.subarray(0, good.length - 5), badCrc, Buffer.concat([good, Buffer.from([0])]), Buffer.from("not a png at all, just text bytes")]) {
     const dir = temp();
     writeFileSync(join(dir, "a.png"), bytes);
     let used = 0;

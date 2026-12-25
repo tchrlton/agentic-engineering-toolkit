@@ -10,20 +10,35 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as zlib from "node:zlib";
 
-// Pixel count of a well-formed PNG (signature, IHDR, CRC-checked chunks, IDAT, IEND last), else null.
-// zlib.crc32 needs Node 22.2; without it every frame simply goes through the browser.
+// Only handle plain, non-interlaced 8-bit RGB(A) PNGs here. Leave other formats,
+// metadata, large canvases and damaged input to the browser as usual.
 function intactPngPixels(png) {
   if (!zlib.crc32 || png.length < 33 || !png.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return null;
-  const width = png.readUInt32BE(16);
-  const height = png.readUInt32BE(20);
-  if (!width || !height || png.readUInt32BE(8) !== 13 || png.toString("latin1", 12, 16) !== "IHDR") return null;
-  let hasData = false;
+  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+  if (!width || !height || width > 8192 || height > 8192 || width * height > 16 * 1024 * 1024) return null;
+  if (png.readUInt32BE(8) !== 13 || png.toString("latin1", 12, 16) !== "IHDR") return null;
+  if (png[24] !== 8 || ![2, 6].includes(png[25]) || png[26] || png[27] || png[28]) return null;
+  const data = [];
   for (let at = 8; at + 12 <= png.length; ) {
     const end = at + 12 + png.readUInt32BE(at);
     if (end > png.length || zlib.crc32(png.subarray(at + 4, end - 4)) !== png.readUInt32BE(end - 4)) return null;
     const type = png.toString("latin1", at + 4, at + 8);
-    if (type === "IDAT") hasData = true;
-    if (type === "IEND") return hasData && end === png.length ? width * height : null;
+    if (type === "IEND" && end === png.length && end === at + 12 && data.length) {
+      // CRCs alone cannot tell us whether the compressed scanlines are readable.
+      const stride = width * (png[25] === 6 ? 4 : 3) + 1;
+      try {
+        const rows = zlib.inflateSync(Buffer.concat(data), { maxOutputLength: stride * height });
+        if (rows.length !== stride * height) return null;
+        for (let i = 0; i < rows.length; i += stride) if (rows[i] > 4) return null;
+        return width * height;
+      } catch {
+        return null;
+      }
+    }
+    if (at !== 8) {
+      if (type !== "IDAT") return null;
+      data.push(png.subarray(at + 8, end - 4));
+    }
     at = end;
   }
   return null;
