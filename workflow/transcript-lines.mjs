@@ -1,7 +1,7 @@
 // Reads JSONL transcripts, which can be hundreds of MiB, without decoding them. Node 22+.
 import { closeSync, openSync, readSync } from "node:fs";
 
-const FIRST = 16 * 1024; // Usually enough to see a header and stop.
+const FIRST = 64 * 1024; // Usually enough to see a header and stop.
 const NEXT = 1024 * 1024;
 
 // Yields each line as bytes, with its "\n", so a last line without one is unterminated.

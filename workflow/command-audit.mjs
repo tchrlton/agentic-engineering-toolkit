@@ -42,22 +42,10 @@ const size = (content) =>
 const list = (dir) => (statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? readdirSync(dir, { recursive: true, withFileTypes: true }) : [])
   .filter((e) => e.isFile() && e.name.endsWith(".jsonl")).map((e) => join(e.parentPath, e.name));
 
-// Most of a transcript is tool output that is never counted, so skip those records before decoding.
-// A line without its newline or braces may be half written, so it is still parsed. A malformed line
-// that keeps them and has no marker is no longer reported as unreadable.
-const CODEX = [Buffer.from('"CommandExecution"')];
-const CLAUDE = [Buffer.from('"tool_use"'), Buffer.from('"tool_result"')];
-function irrelevant(line, markers) {
-  let end = line.length;
-  while (end && line[end - 1] <= 32) end--;
-  return line.at(-1) === 10 && line[0] === 123 && line[end - 1] === 125 && !markers.some((marker) => line.includes(marker));
-}
-
-function records(file, sum, skip, visit) {
+function records(file, sum, visit) {
   let broken = false;
   try {
     for (const bytes of transcriptLines(file)) {
-      if (skip(bytes)) continue;
       const line = bytes.toString();
       if (!line.trim()) continue;
       let record;
@@ -83,7 +71,7 @@ export async function audit({ provider, home, folders, since, helpers = [] }) {
       if (statSync(file).mtimeMs < since) continue;
       const seen = new Set();
       let known = false;
-      records(file, sum, (line) => known && irrelevant(line, CODEX), ({ type, timestamp, payload: p }) => {
+      records(file, sum, ({ type, timestamp, payload: p }) => {
         if (!known) {
           if (type !== "session_meta" || !p?.cwd || !here(p.cwd)) return false;
           known = true;
@@ -100,7 +88,7 @@ export async function audit({ provider, home, folders, since, helpers = [] }) {
     for (const file of list(join(home, "projects", dir.replace(/[^a-zA-Z0-9]/g, "-")))) {
       if (statSync(file).mtimeMs < since) continue;
       const calls = new Map();
-      records(file, sum, (line) => irrelevant(line, CLAUDE), ({ timestamp, message }) => {
+      records(file, sum, ({ timestamp, message }) => {
         for (const part of Array.isArray(message?.content) ? message.content : []) {
           if (part.type === "tool_use") calls.set(part.id, part);
           const call = part.type === "tool_result" && calls.get(part.tool_use_id);

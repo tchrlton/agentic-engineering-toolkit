@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -281,8 +281,8 @@ test("the transcript reader splits on newlines only, across reads, and closes it
   assert.throws(() => [...transcriptLines(file)], { code: "ENOENT" });
   for (const lines of [[], ["a"], ["a\n", "b"], ["a\r\n", "\r\n", "b\r\n"], ["a\rb\u2028c\u2029d\n"],
     ["a\n", "x".repeat(5 << 20) + "\n", "b\n", "y".repeat(3 << 20)],
-    ["x".repeat((16 << 10) - 1) + "\n", "b"], // The newline is the last byte of the first read.
-    ["x".repeat((16 << 10) - 2) + "\u{1F4C1}\n", "b\n"]]) // The first read ends inside a character.
+    ["x".repeat((64 << 10) - 1) + "\n", "b"], // The newline is the last byte of the first read.
+    ["x".repeat((64 << 10) - 2) + "\u{1F4C1}\n", "b\n"]]) // The first read ends inside a character.
     assert.ok(isDeepStrictEqual(read(lines.join("")), lines), lines.length + " lines"); // A diff would print megabytes.
 
   const next = () => { const fd = openSync(file, "r"); closeSync(fd); return fd; };
@@ -292,7 +292,7 @@ test("the transcript reader splits on newlines only, across reads, and closes it
 });
 
 test("installed usage and audit scripts read long, live and unrelated transcripts", () => {
-  const target = temp(), cwd = temp();
+  const target = temp(), cwd = realpathSync.native(temp());
   install(target, plan({ target, names: ["workflow"], clients: ["codex"], home: true }));
   execFileSync("git", ["init", "-q", cwd]);
   const dir = join(target, "sessions/2026/01/01");
@@ -322,6 +322,9 @@ test("installed usage and audit scripts read long, live and unrelated transcript
   save("b", child("unrelated") + body);
   save("c", row("session_meta", { cwd: target }) + "{private-marker\n");
   assert.deepEqual(audit(), [3, 0, { calls: 3, chars: 9 }]);
+
+  save(id, main.replace('"CommandExecution"', '"Command\\u0045xecution"') + '{broken}\n');
+  assert.deepEqual(audit(), [3, 1, { calls: 3, chars: 9 }]);
 
   // A live session is still writing its last line, which may stop at a nested brace.
   for (const partial of ['{"private-marker', '{"private-marker":{}']) {
