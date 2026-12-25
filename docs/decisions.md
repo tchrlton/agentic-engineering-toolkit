@@ -37,3 +37,4 @@
 | 2026-12-23 | Keep Node entry points, compile typed workflow and packet contracts, and isolate case resampling in optional Rust/Wasm | Avoid mandatory build tools for users. Check generated output and compare performance and numerical parity on the same inputs. |
 | 2026-12-24 | Compile the same Rust calculation for a native process and WebAssembly | Users can choose an execution boundary without duplicating the algorithm or making the default installation require Rust |
 | 2026-12-24 | Track research by technique in one dated register | The CLI and offline guide share sources and review dates. Validation applies only to the recorded claim and requires a reproducible check and limits. |
+| 2026-12-25 | Reuse one checkout snapshot per recent-run listing | Repeated runs share file hashes and commit differences. A previously clean file in a commit diff needs only a directory check, while previously dirty files still need content comparison. |
