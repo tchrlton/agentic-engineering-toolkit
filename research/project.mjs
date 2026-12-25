@@ -32,7 +32,7 @@ export function boardValues(issue, comments) {
 }
 
 function project() {
-  const me = graphql("{ viewer { id databaseId login projectsV2(first:100) { nodes { id number title url closed } } } }").viewer;
+  const me = graphql("{ viewer { id login projectsV2(first:100) { nodes { id number title url closed } } } }").viewer;
   return { me, found: me.projectsV2.nodes.find(p => p.title === config.project && !p.closed) };
 }
 const fieldsOf = id => graphql(`query($id:ID!) { node(id:$id) { ... on ProjectV2 { fields(first:50) { nodes {
@@ -65,7 +65,7 @@ function setup() {
   const visible = ["Title", "Status", "Priority", "Discipline", "Evidence", "Review by", "Repository"]
     .map(n => fields.find(f => f.name === n)?.databaseId).filter(Boolean);
   for (const view of VIEWS.filter(v => !existing.views.nodes.some(e => e.name === v.name)))
-    gh(["api", `users/${me.databaseId}/projectsV2/${found.number}/views`, "-H", "X-GitHub-Api-Version: 2026-03-10", "--input", "-"],
+    gh(["api", `users/${me.login}/projectsV2/${found.number}/views`, "-H", "X-GitHub-Api-Version: 2026-03-10", "--input", "-"],
       view.layout === "roadmap" ? view : { ...view, visible_fields: visible });
   return found;
 }
@@ -79,14 +79,16 @@ function sync() {
     const item = graphql(`mutation($project:ID!,$content:ID!) { addProjectV2ItemById(input:{projectId:$project,contentId:$content}) {
       item { id } } }`, { project: found.id, content: issue.node_id }).addProjectV2ItemById.item.id;
     const values = boardValues(issue, comments);
-    for (const [name, value] of Object.entries(values).filter(([, v]) => v)) {
-      const field = fields.find(f => f.name === name);
-      const option = field.options?.find(o => o.name === value);
-      if (field.options && !option) throw Error(`The board has no ${name} option called ${value}`);
-      graphql(`mutation($project:ID!,$item:ID!,$field:ID!,$value:ProjectV2FieldValue!) { updateProjectV2ItemFieldValue(input:{
-        projectId:$project,itemId:$item,fieldId:$field,value:$value}) { clientMutationId } }`,
-      { project: found.id, item, field: field.id, value: option ? { singleSelectOptionId: option.id } : { date: value } });
-    }
+    // One request per issue. Each field gets its own alias.
+    const updates = Object.entries(values).filter(([, v]) => v).map(([name, value], i) => {
+      const field = fields.find(f => f.name === name), option = field?.options?.find(o => o.name === value);
+      if (!field || field.options && !option) throw Error(`The board has no ${name} option called ${value}. Run setup.`);
+      const data = option ? { singleSelectOptionId: option.id } : { date: value };
+      return { alias: "v" + i, input: { projectId: found.id, itemId: item, fieldId: field.id, value: data } };
+    });
+    graphql(`mutation(${updates.map(u => `$${u.alias}:UpdateProjectV2ItemFieldValueInput!`).join()}) { ${updates.map(u =>
+      `${u.alias}:updateProjectV2ItemFieldValue(input:$${u.alias}) { clientMutationId }`).join(" ")} }`,
+    Object.fromEntries(updates.map(u => [u.alias, u.input])));
     console.log(repo + "#" + issue.number, Object.values(values).join(" | "));
   }
   console.log(found.url);
