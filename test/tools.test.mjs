@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -13,6 +13,7 @@ import { DEFAULTS } from "../tools/lib.mjs";
 import { acquireLock } from "../tools/lock.mjs";
 import { firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
+import { classify } from "../workflow/command-audit.mjs";
 import { verdict } from "../roles/hooks/subagent-guard.mjs";
 
 const made = [];
@@ -91,6 +92,80 @@ test("brief keeps the exit code and the first failure, and its logs stay out of 
   assert.match(bad.stdout, /AssertionError: boom/);
   assert.equal(tool("brief", "node", "-e", "if(process.argv[1]!=='a b')process.exit(1)", "a b").status, 0);
   assert.equal(git("status", "--porcelain"), "");
+});
+
+test("brief reports the real failure, its location and totals, and warns about a masked failure", () => {
+  const { dir, tool } = project(PASS);
+  const script = (name, lines, code) => writeFileSync(join(dir, name), `console.log(${JSON.stringify(lines.join("\n"))});process.exitCode=${code};`);
+  const diff = Array.from({ length: 20 }, (_, i) => "  diff " + i);
+  script("bad.js", ["✓ handles error", "FAIL  a.test.ts > adds", "AssertionError: expected 1 to be 2", ...diff, " ❯ a.test.ts:4:9", "Tests  1 failed | 2 passed (3)", "a", "b", "c"], 7);
+  const bad = tool("brief", "node", "bad.js");
+  assert.equal(bad.status, 7);
+  assert.match(bad.stdout, /^FAIL · exit 7.*\nFAIL  a\.test\.ts > adds\nAssertionError/);
+  assert.match(bad.stdout, /a\.test\.ts:4:9/);
+  assert.match(bad.stdout, /Tests  1 failed \| 2 passed \(3\)/);
+  script("good.js", ["Tests  3 passed (3)"], 0);
+  const good = tool("brief", "node", "good.js");
+  assert.equal(good.status, 0);
+  assert.match(good.stdout, /^PASS · exit 0.*\nTests  3 passed \(3\)\n$/);
+  script("masked.js", ["Tests  1 failed (1)"], 0);
+  assert.match(tool("brief", "node", "masked.js").stdout, /exited 0 but its totals report failures/);
+  writeFileSync(join(dir, "real.test.mjs"), `import {test} from "node:test";import assert from "node:assert";test("adds",()=>assert.equal(1,2));`);
+  const real = spawnSync(process.execPath, [join(dir, "tools/agent/brief.mjs"), "node --test real.test.mjs"], { cwd: dir, encoding: "utf8", env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
+  assert.equal(real.status, 1);
+  assert.match(real.stdout, /real\.test\.mjs:1:\d+/);
+  assert.match(real.stdout, /(ℹ|#) fail 1/);
+});
+
+test("brief reads a saved UTF-16 log and never guesses its exit code", () => {
+  const { dir, tool } = project(PASS);
+  const text = "Running 2 tests\r\n  1) [chromium] › a.spec.ts:3:1 › opens\r\n    Error: boom\r\n  1 failed\r\n  1 passed\r\n";
+  writeFileSync(join(dir, "wide.log"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
+  const run = tool("brief", "--log", "wide.log");
+  assert.equal(run.status, 0);
+  assert.match(run.stdout, /command exit unknown · failures recorded/);
+  assert.match(run.stdout, /1\) \[chromium\][\s\S]*1 failed/);
+  const missing = tool("brief", "--log", "none.log");
+  assert.equal(missing.status, 2);
+  assert.equal(missing.stderr.trim(), "Cannot read none.log: ENOENT");
+});
+
+test("a run matches only while its files do, and unknown is never a match", () => {
+  const { dir, git, tool } = project(PASS);
+  writeFileSync(join(dir, "app.js"), "1");
+  assert.equal(tool("brief", PASS).status, 0);
+  const record = readdirSync(join(dir, ".agent-work")).find((f) => /^run-.*\.json$/.test(f));
+  const check = (file = ".agent-work/" + record) => tool("inputs", file);
+  assert.match(check().stdout, /exit 0 · inputs match/);
+  git("add", "-A");
+  git("commit", "-qm", "feat(app): add");
+  assert.match(check().stdout, /inputs match/, "committing the same content keeps the result");
+  mkdirSync(join(dir, "docs"));
+  writeFileSync(join(dir, "docs/a.md"), "note");
+  assert.match(check().stdout, /only documentation changed \(docs\/a\.md\)/);
+  assert.equal(check().status, 0);
+  writeFileSync(join(dir, "app.js"), "2");
+  const changed = check();
+  assert.equal(changed.status, 1);
+  assert.match(changed.stdout, /inputs changed \(app\.js, docs\/a\.md\)/);
+  git("checkout", "--", "app.js");
+  assert.equal(check().status, 0);
+
+  const saved = JSON.parse(readFileSync(join(dir, ".agent-work", record), "utf8"));
+  const variants = {
+    none: { exit: 0 },
+    moved: { ...saved, after: { ...saved.after, files: {} } },
+    gone: { ...saved, before: { ...saved.before, head: "0".repeat(40) }, after: { ...saved.after, head: "0".repeat(40) } },
+  };
+  for (const [name, value] of Object.entries(variants)) {
+    writeFileSync(join(dir, ".agent-work", name), JSON.stringify(value));
+    const run = check(".agent-work/" + name);
+    assert.equal(run.status, 1, name);
+    assert.match(run.stdout, /inputs unknown/, name);
+  }
+  writeFileSync(join(dir, ".agent-work/failed"), JSON.stringify({ ...saved, exit: 3 }));
+  assert.equal(check(".agent-work/failed").status, 1, "a failed run is never reusable evidence of a pass");
+  assert.equal(check("missing.json").status, 2);
 });
 
 test("checkpoint writes the latest note and keeps history", () => {
@@ -193,6 +268,40 @@ test("usage reports read synthetic sessions only and reject missing counters and
   const invalid = run();
   assert.notEqual(invalid.status, 0);
   assert.doesNotMatch(invalid.stderr, /private-marker/);
+});
+
+test("the command audit counts both clients apart, never judges compound commands and prints no transcript text", () => {
+  for (const [command, kind] of [["node tools/agent/brief.mjs npm test", "helper"], ["npm run verify", "helper"], ["git diff --stat", "bounded"],
+    ["cat a.txt | head -20", "bounded"], ["git diff HEAD -- a.txt", "read"], ["Get-Content a.txt", "read"], ["cd src; cat a.txt", "read"],
+    ["rg x; Get-Content a.txt", "mixed"], ["npm ci", "other"], [undefined, "other"]])
+    assert.equal(classify(command, ["npm run verify"]).kind, kind, command);
+
+  const repo = temp();
+  execFileSync("git", ["init", "-q", repo]);
+  const cwd = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: repo, encoding: "utf8" }).trim();
+  const home = temp();
+  const timestamp = new Date().toISOString();
+  const save = (dir, name, records) => {
+    mkdirSync(join(home, dir), { recursive: true });
+    writeFileSync(join(home, dir, name), records.map((r) => JSON.stringify({ timestamp, ...r })).join("\n") + "\n{broken private-marker");
+  };
+  const ran = (id, command, chars) => ({ type: "event_msg", payload: { type: "item_completed", item: { id, type: "CommandExecution", command: ["sh", "-c", command], aggregated_output: "x".repeat(chars) } } });
+  const session = (folder, ...items) => [{ type: "session_meta", payload: { cwd: folder } }, ...items];
+  save("sessions/2026", "a.jsonl", session(cwd, ran("1", "cat private-marker", 9000), ran("1", "cat private-marker", 9000), ran("2", "rg x; cat y", 9000)));
+  save("sessions/2026", "b.jsonl", session(home, ran("3", "cat elsewhere", 9000)));
+  const use = (id, name, input) => ({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] } });
+  const result = (id, chars) => ({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: "x".repeat(chars) }] } });
+  save("projects/" + cwd.replace(/[^a-zA-Z0-9]/g, "-"), "c.jsonl", [use("1", "Read", { file_path: "private-marker" }), result("1", 9000), use("2", "Read", { limit: 5 }), result("2", 50)]);
+
+  const run = (...args) => spawnSync(process.execPath, [resolve("workflow/command-audit.mjs"), ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, CODEX_HOME: home, CLAUDE_CONFIG_DIR: home } });
+  const report = run("--json");
+  assert.equal(report.status, 0, report.stderr);
+  const { codex, claude } = JSON.parse(report.stdout);
+  assert.deepEqual(codex.largeRead, { calls: 1, chars: 9000 });
+  assert.deepEqual([codex.mixed.calls, codex.mixedWithRead, codex.unreadable], [1, 1, 1]);
+  assert.deepEqual([claude.largeRead.calls, claude.bounded.calls], [1, 1]);
+  assert.doesNotMatch(report.stdout + report.stderr + run().stdout, /private-marker/);
+  assert.equal(run("--hours=0").status, 2);
 });
 
 test("an accepted merge request remains unconfirmed until the merged commit is visible", () => {

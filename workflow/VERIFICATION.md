@@ -29,6 +29,21 @@ git diff --stat <starting-commit>   # combined change since the base
 
 The `tools` module has `prepr.mjs` for the final gate on an exact head and base.
 
+## Reuse a result only while its inputs match
+
+A passing result belongs to the files it ran on, and a commit ID alone misses uncommitted edits. Record the commit plus a hash of every uncommitted file at the start and end of the run. Later, give one of four answers.
+
+| Answer | Meaning | Action |
+|---|---|---|
+| Match | Same content now, even if it has since been committed | Reuse the result and cite it |
+| Docs only | Only paths your project counts as documentation differ | Reuse it unless a check reads those files |
+| Changed | Something else differs | Rerun the affected check |
+| Unknown | Nothing was recorded, files changed during the run, or the commit is missing | Treat it as no evidence |
+
+Never turn unknown into a match. A match covers tracked and untracked files only. Dependencies, environment variables, build caches, services and hardware can still differ, and a flaky check can still flip.
+
+In a project with the `tools` module, `brief.mjs` records this for each run and `inputs.mjs` gives the answer.
+
 ## Prove the check can fail
 
 Before relying on a green result, run the same check against a known broken fixture. For a migration, include a record from the prior schema. For retries, simulate a lost response after a successful write and count effects. For a UI, inspect keyboard focus and the visible result at the intended size. Compare stable behavior with the previous version when the contract is unchanged.

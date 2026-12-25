@@ -7,8 +7,24 @@ Make the mandatory startup reading small and let everything else load on demand.
 - **Startup.** Use the project index to find relevant detail. On resumption, compare the handoff with the branch and current result.
 - **Code.** Search for the symbol, then read its definition and callers by line range. A truncation warning means narrow the query. Do not page through the remainder.
 - **Commands.** Run noisy checks through a summarizer that prints a label, exit status, elapsed time and revision, then an available failing assertion with a few lines around it. Keep the full log on disk and read a slice only when those facts are not enough. A summary that can hide a failure or a non-zero exit is a defect.
+- **Repeats.** Start long work once and wait for its completion event. Before repeating a check, see whether an earlier result still applies. See [reuse](VERIFICATION.md#reuse-a-result-only-while-its-inputs-match).
 
-The toolkit's `tools` module has scripts for this: `brief.mjs` summarizes a command and `focus.mjs` prints one definition or line range.
+The toolkit's `tools` module has scripts for this. `brief.mjs` summarizes a command or a saved log, `focus.mjs` prints one definition or line range, and `inputs.mjs` says whether an earlier run still matches the files.
+
+## Evaluate an output filter
+
+A filter shortens command output before the agent reads it. It can also remove the one line that mattered. First remove avoidable calls and ask the command itself for less, such as `--stat`, `-l` or one test file. Then test a filter on the commands, shell and host you really use.
+
+1. **Measure reach.** Count which commands your agents run with the [command audit](#command-audit). A filter that never sees your compound commands cannot help with them. Reach is not savings.
+2. **Replay a passing run and a failing run.** The passing one catches a filter that breaks a working command. Use a copy with its own dependencies, because a shared `node_modules` link lets a package manager change the original.
+3. **Compare facts before size.** Check each of these against the raw output: exit code, first failure, file and line, and every count, including skipped and flaky.
+4. **Check the encoding.** Windows PowerShell 5.1 redirects write UTF-16. A tool that expects UTF-8 can report nothing found.
+5. **Prove the way back.** You need an exact bypass for one command and the full raw log afterwards. Keep exact output for patches, machine-readable formats and final review.
+6. **Treat the tool's savings counter as a claim.** Compare matched tasks, including follow-up reads, retries, latency and missed failures. Smaller output is not lower cost until the bill or accepted outcomes show it.
+
+Prefer a wrapper you call by name over a hook that rewrites commands invisibly. Recheck after a version change, and avoid filtering the same output twice.
+
+**One dated trial.** On 24 December 2026, [RTK](https://www.rtk-ai.app/) 1.4.0 was tested on one Windows setup with PowerShell, pnpm and TypeScript. It shortened a broad diff and a failing test run and kept the exit codes of most commands. It also reported failure for a passing type check and a passing lint, where it had started a different linter, and could not decode a UTF-16 log. Its rewrite hooks were tested with sample payloads only, never in a live session. That setup kept its own wrapper. This says nothing about other platforms, package managers or later versions. Run the six steps on yours.
 
 ## When to check context
 
@@ -43,5 +59,25 @@ node "$HOME/.agent-workflow/session-usage.mjs" --current  # active turn, provisi
 For explicitly requested comparisons across independent local sessions, run from their shared checkout. Pass a comma-separated list of their verified local Codex UUIDs with `--sessions=$ids --turns=1 --json`. Keep IDs private. T3 thread identifiers are different. The command returns completed turns in argument order, excludes children, and rejects duplicates or missing and wrong-checkout records. Group different checkouts separately. `largeOutputs` counts tool responses above 20,000 text characters and `largeChars` sums those characters. Use them to find broad reads, never as billing estimates.
 
 The default covers completed parent turns. Use `--turns=3` for the first three or `--from=4 --turns=6` for turns four through six. `--current` reports the active parent turn through the latest saved record. Add `--json` for exact fields. Direct children are grouped by their start time. A child spanning turns is attributed to its starting turn. Active results are provisional.
+
+## Command audit
+
+Run this from a checkout to see how agents read files and run commands there. It reads local Codex and Claude Code transcripts and prints totals only. Use `--helper="npm run verify"` to count your own wrapper as a helper.
+
+```powershell
+node "$HOME/.agent-workflow/command-audit.mjs" --hours=168
+```
+
+| Kind | Meaning |
+|---|---|
+| helper | Only the toolkit's scripts or a wrapper you named |
+| bounded | Searches, summaries and ranged reads |
+| mixed | A compound command. Its output has several causes, so it is counted and never judged |
+| largeRead | Only unbounded reads, returning over 8,000 characters. The likeliest place to improve |
+| smallRead, other | Everything else |
+
+The kinds come from command text and result size, so they are estimates. They cannot tell whether a read was needed. Removed worktrees, other machines and unsaved sessions are missing. Keep the two clients apart, because they record work differently.
+
+## Compare fairly
 
 Compare similar work and hardware. Track uncached input, peak input relative to the window, tool volume, compactions, verification and quality. Total input includes repeated cached context. Check the provider definition of output. These counts do not establish cost or time saved. Keep transcripts, IDs and machine paths out of project notes. Never start another agent just to measure usage.

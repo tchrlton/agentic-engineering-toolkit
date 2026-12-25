@@ -159,3 +159,17 @@ Find a technique by source, problem or stage. Dates indicate when the record was
 - Revisit: 2027-01-24
 - Question: Which stopping rule avoids spending more on an experiment than the improvement warrants?
 - Next: Choose a fixed budget and a held-out acceptance case before testing automation.
+
+## Test an output filter on a passing run
+
+- Source: [RTK documentation](https://www.rtk-ai.app/docs/)
+- Stage: Implemented
+- Reviewed: 2026-12-24
+- Revisit: 2027-01-24
+- Question: Does shortening command output keep the facts an agent needs, and leave passing commands passing?
+- Practice: Replay a passing and a failing run through the filter. Compare exit code, first failure, location, counts and encoding with the raw output before comparing size.
+- Test: Run node --test test/tools.test.mjs. The brief cases require an exact exit code, the real failure ahead of passing lines that mention errors, its location, the totals and a readable UTF-16 log.
+- Artifact: `tools/brief.mjs`
+- Result: One trial of RTK 1.4.0 on Windows with PowerShell and pnpm kept most exit codes but reported failure for a passing type check and lint, and could not decode a UTF-16 log.
+- Limits: One machine and one version, with hooks tested on sample payloads only. The raw trial data is not published here, so this is not reproducible evidence. No effect on cost or task quality was measured.
+- Next: Repeat the passing cases on Linux and with npm before drawing a wider conclusion.
