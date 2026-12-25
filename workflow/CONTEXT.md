@@ -7,6 +7,8 @@ Make the mandatory startup reading small and let everything else load on demand.
 - **Startup.** Use the project index to find relevant detail. On resumption, compare the handoff with the branch and current result.
 - **Code.** Search for the symbol, then read its definition and callers by line range. A truncation warning means narrow the query. Do not page through the remainder.
 - **Commands.** Run noisy checks through a summarizer that prints a label, exit status, elapsed time and revision, then an available failing assertion with a few lines around it. Keep the full log on disk and read a slice only when those facts are not enough. A summary that can hide a failure or a non-zero exit is a defect.
+- **Images.** Start with one contact sheet. Open a full-size image only for a detail the sheet cannot resolve, and record the build and unresolved differences once.
+- **Helpers.** Ask each helper for a compact handoff. The coordinator keeps the newest result and retires older requests it replaces. Agree who checks shared state, so several workers do not repeat the same status check.
 - **Repeats.** Start long work once and wait for its completion event. Before repeating a check, see whether an earlier result still applies. See [reuse](VERIFICATION.md#reuse-a-result-only-while-its-inputs-match).
 
 The toolkit's `tools` module has scripts for this. `brief.mjs` summarizes a command or a saved log, `focus.mjs` prints one definition or line range, and `inputs.mjs` says whether an earlier run still matches the files.
@@ -28,7 +30,7 @@ Prefer a wrapper you call by name over a hook that rewrites commands invisibly. 
 
 ## When to check context
 
-When logs crowd out requirements or the host signals compaction, save the acceptance case, evidence, open risk and next command. Use the [local Codex audit](#local-codex-audit) only where relevant and authorized.
+When logs crowd out requirements or the host signals compaction, save the acceptance case, evidence, open risk and next command. Near 80% of the window, do this at the next natural break instead of waiting for a compaction. Use the [local Codex audit](#local-codex-audit) only where relevant and authorized.
 
 ## Read usage figures carefully
 
