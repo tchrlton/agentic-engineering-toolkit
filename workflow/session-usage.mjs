@@ -1,8 +1,8 @@
 // Local Codex rollouts, Node 22+. See CONTEXT.md for sampling and attribution.
-import { createReadStream, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { createInterface } from "node:readline";
+import { transcriptLines } from "./transcript-lines.mjs";
 
 const id = process.env.CODEX_THREAD_ID;
 const root = join(process.env.CODEX_HOME || join(homedir(), ".codex"), "sessions");
@@ -31,76 +31,75 @@ function blank(agent) {
     largeOutputs: 0, largeChars: 0 };
 }
 
-async function summarize(file, scope, expected = id) {
-  const stream = createReadStream(join(root, file), { encoding: "utf8" });
-  const reader = createInterface({ input: stream, crlfDelay: Infinity });
+function summarize(file, scope, expected = id) {
   let agent, stats, completed, turn = 0;
-  try {
-    for await (const line of reader) {
-      if (!line.trim()) continue;
+  for (const bytes of transcriptLines(join(root, file))) {
+    const line = bytes.toString();
+    if (!line.trim()) continue;
+    let record;
+    try { record = JSON.parse(line); }
+    catch {
       // A concurrent writer can still be appending the last record.
-      if (!line.endsWith("}") && live && stream.readableEnded) break;
-      let record;
-      try { record = JSON.parse(line); }
-      catch { throw Error("Malformed local usage record"); }
-      const { type, timestamp, payload: p } = record;
-      if (!agent) {
-        if (type !== "session_meta" || !p.cwd || relative(process.cwd(), p.cwd)) return;
-        if (selected && p.source?.subagent) return;
-        if (scope ? p.source?.subagent?.thread_spawn?.parent_thread_id !== expected : p.id !== expected) return;
-        agent = p.agent_path?.replace(/^\/root\//, "") ?? "main";
-      }
-      if (scope && timestamp > scope.through) break;
-      if (type === "event_msg" && p.type === "task_started") {
-        turn++;
-        if (!scope && !live && turn > to) break;
-        if (scope && !completed && timestamp < scope.start) return;
-        if (!scope && !live && turn < from) continue;
-        // Restart from the last complete turn, excluding interrupted usage.
-        stats = completed && (!live || scope) ? { ...completed } : { ...blank(agent), start: timestamp };
-        stats.turns++;
-      }
-      if (!stats) continue;
-      stats.through = timestamp;
-      if (type === "turn_context") {
-        const model = p.model + "/" + p.effort;
-        if (!stats.model.split(", ").includes(model)) stats.model += (stats.model ? ", " : "") + model;
-      } else if (type === "token_usage_record") {
-        const u = p.usage;
-        if (![u.input_tokens, u.cached_input_tokens, u.output_tokens].every(n => Number.isSafeInteger(n) && n >= 0) ||
-            u.cached_input_tokens > u.input_tokens) throw Error("Incomplete or inconsistent token usage");
-        stats.requests++;
-        stats.input += u.input_tokens;
-        stats.cached += u.cached_input_tokens;
-        stats.uncached += u.input_tokens - u.cached_input_tokens;
-        stats.output += u.output_tokens;
-        stats.firstInput ||= u.input_tokens;
-        stats.peakInput = Math.max(stats.peakInput, u.input_tokens);
-      } else if (type === "compacted") stats.compactions++;
-      else if (type === "response_item") {
-        if (["function_call", "custom_tool_call"].includes(p.type)) stats.calls++;
-        if (["function_call_output", "custom_tool_call_output"].includes(p.type)) {
-          const before = stats.toolChars;
-          if (typeof p.output === "string") stats.toolChars += p.output.length;
-          else for (const part of p.output ?? []) {
-            stats.toolChars += part.text?.length ?? 0;
-            if (part.type === "input_image") stats.images++;
-          }
-          const size = stats.toolChars - before;
-          if (size > 20000) {
-            stats.largeOutputs++;
-            stats.largeChars += size;
-          }
-        }
-      } else if (type === "event_msg" && p.type === "token_count" && p.info)
-        stats.window = p.info.model_context_window;
-      else if (type === "event_msg" && p.type === "task_complete") {
-        completed = { ...stats };
-        if (!scope && !live && turn === to) break;
-        if (!live || scope) stats = undefined;
-      }
+      if (live && !line.endsWith("\n")) break;
+      throw Error("Malformed local usage record");
     }
-  } finally { reader.close(); stream.destroy(); }
+    const { type, timestamp, payload: p } = record;
+    if (!agent) {
+      if (type !== "session_meta" || !p.cwd || relative(process.cwd(), p.cwd)) return;
+      if (selected && p.source?.subagent) return;
+      if (scope ? p.source?.subagent?.thread_spawn?.parent_thread_id !== expected : p.id !== expected) return;
+      agent = p.agent_path?.replace(/^\/root\//, "") ?? "main";
+    }
+    if (scope && timestamp > scope.through) break;
+    if (type === "event_msg" && p.type === "task_started") {
+      turn++;
+      if (!scope && !live && turn > to) break;
+      if (scope && !completed && timestamp < scope.start) return;
+      if (!scope && !live && turn < from) continue;
+      // Restart from the last complete turn, excluding interrupted usage.
+      stats = completed && (!live || scope) ? { ...completed } : { ...blank(agent), start: timestamp };
+      stats.turns++;
+    }
+    if (!stats) continue;
+    stats.through = timestamp;
+    if (type === "turn_context") {
+      const model = p.model + "/" + p.effort;
+      if (!stats.model.split(", ").includes(model)) stats.model += (stats.model ? ", " : "") + model;
+    } else if (type === "token_usage_record") {
+      const u = p.usage;
+      if (![u.input_tokens, u.cached_input_tokens, u.output_tokens].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          u.cached_input_tokens > u.input_tokens) throw Error("Incomplete or inconsistent token usage");
+      stats.requests++;
+      stats.input += u.input_tokens;
+      stats.cached += u.cached_input_tokens;
+      stats.uncached += u.input_tokens - u.cached_input_tokens;
+      stats.output += u.output_tokens;
+      stats.firstInput ||= u.input_tokens;
+      stats.peakInput = Math.max(stats.peakInput, u.input_tokens);
+    } else if (type === "compacted") stats.compactions++;
+    else if (type === "response_item") {
+      if (["function_call", "custom_tool_call"].includes(p.type)) stats.calls++;
+      if (["function_call_output", "custom_tool_call_output"].includes(p.type)) {
+        const before = stats.toolChars;
+        if (typeof p.output === "string") stats.toolChars += p.output.length;
+        else for (const part of p.output ?? []) {
+          stats.toolChars += part.text?.length ?? 0;
+          if (part.type === "input_image") stats.images++;
+        }
+        const size = stats.toolChars - before;
+        if (size > 20000) {
+          stats.largeOutputs++;
+          stats.largeChars += size;
+        }
+      }
+    } else if (type === "event_msg" && p.type === "token_count" && p.info)
+      stats.window = p.info.model_context_window;
+    else if (type === "event_msg" && p.type === "task_complete") {
+      completed = { ...stats };
+      if (!scope && !live && turn === to) break;
+      if (!live || scope) stats = undefined;
+    }
+  }
   return live ? (stats ?? completed) : completed;
 }
 
@@ -122,21 +121,21 @@ if (selected) {
   const rows = [];
   for (const key of selected) {
     const file = files.get(key);
-    const row = file && await summarize(file, undefined, key);
+    const row = file && summarize(file, undefined, key);
     if (!row?.input) throw Error("No completed usage in this checkout for session " + (rows.length + 1));
     rows.push({ ...row, agent: "session " + (rows.length + 1) });
   }
   print(rows);
 } else {
-  await currentSession();
+  currentSession();
 }
 
-async function currentSession() {
+function currentSession() {
   if (!validId(id)) throw Error("No local Codex thread.");
   const files = rollouts();
   const parent = files.find(file => file.endsWith("-" + id + ".jsonl"));
   if (!parent) throw Error("Current Codex rollout unavailable.");
-  const main = await summarize(parent);
+  const main = summarize(parent);
   if (!main?.input) throw Error("No matching usage records in this checkout.");
   const report = [main];
   // Only check candidate headers for days overlapping the active project session.
@@ -144,7 +143,7 @@ async function currentSession() {
   const last = new Date(Date.parse(main.through) + 86400000).toISOString().slice(0, 10).replaceAll("-", "/");
   for (const file of files.sort()) {
     if (file === parent || date(file) < date(parent) || date(file) > last) continue;
-    const child = await summarize(file, main);
+    const child = summarize(file, main);
     if (child?.input) report.push(child);
   }
   print(report);
