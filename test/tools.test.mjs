@@ -8,6 +8,7 @@ import { install, plan } from "../bin/toolkit.mjs";
 import { compareFrames } from "../tools/compare-frames.mjs";
 import { runInNewContext } from "node:vm";
 import { checkSubject } from "../tools/commit-msg.mjs";
+import { compare, snapshot } from "../tools/inputs.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
 import { DEFAULTS } from "../tools/lib.mjs";
 import { acquireLock } from "../tools/lock.mjs";
@@ -185,6 +186,53 @@ test("inputs lists each run independently and sees edits on the next listing", (
   ]);
   writeFileSync(join(dir, "app.js"), "1");
   assert.equal(tool("inputs").stdout.match(/inputs changed \(app\.js\)/g)?.length, 2);
+});
+
+test("inputs follow HEAD to another commit without seeing into submodules", () => {
+  const { dir, git } = project(PASS);
+  const write = (path, text) => writeFileSync(join(dir, path), text);
+  const commit = () => { git("add", "-A"); git("commit", "-qm", "chore(test): move"); };
+  const record = () => { const now = snapshot(dir); return { before: now, after: now }; };
+  mkdirSync(join(dir, "docs"));
+  for (const path of ["gone.js", "swap", "same.js", "two words é.js"]) write(path, "1");
+  commit();
+
+  let run = record();
+  write("docs/a.md", "note");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "docs", paths: ["docs/a.md"] });
+
+  write("same.js", "2");
+  run = record();
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "match", paths: [] }, "dirty then, committed unchanged since");
+  write("two words é.js", "2");
+  for (const path of ["gone.js", "swap"]) rmSync(join(dir, path));
+  mkdirSync(join(dir, "swap"));
+  write("swap/in.js", "1");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "unknown", why: "cannot see inside swap", paths: [] });
+  rmSync(join(dir, "swap"), { recursive: true });
+  commit();
+  const paths = ["gone.js", "swap", "two words é.js"];
+  assert.deepEqual(compare(run, dir), { kind: "changed", paths });
+  write("same.js", "3");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "changed", paths: ["gone.js", "same.js", ...paths.slice(1)] });
+
+  mkdirSync(join(dir, "sub"));
+  const point = (digit) => {
+    git("update-index", "--add", "--cacheinfo", `160000,${digit.repeat(40)},sub`);
+    git("commit", "-qm", "chore(test): point");
+  };
+  const opaque = { kind: "unknown", why: "cannot see inside sub", paths: [] };
+  run = record();
+  point("1");
+  assert.deepEqual(compare(run, dir), opaque, "added submodule");
+  run = record();
+  assert.deepEqual(run.before.files, {});
+  point("2");
+  assert.deepEqual(compare(run, dir), opaque, "moved submodule");
 });
 
 test("checkpoint writes the latest note and keeps history", () => {
