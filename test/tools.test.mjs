@@ -227,6 +227,11 @@ test("port and lock helpers", async () => {
   await (await acquireLock(port, 0))();
 });
 
+test("lock passes arguments with spaces through and returns the command's exit code", () => {
+  const run = spawnSync(process.execPath, ["tools/lock.mjs", "node", "-e", "process.exit(process.argv[1] === 'a b' ? 7 : 1)", "a b"], { encoding: "utf8" });
+  assert.equal(run.status, 7, run.stderr);
+});
+
 test("commit subjects and the subagent guard", () => {
   assert.ok(checkSubject("fix(api): refresh tokens"));
   assert.ok(!checkSubject("fixed stuff"));
