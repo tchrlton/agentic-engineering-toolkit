@@ -32,6 +32,8 @@ At revision 3 the job waits. Only the decision owner should record approval. Use
 
 Use fail with the observed error, then retry for that same step with the remediation. The queue never retries automatically. Rejection ends the job. Parallel branches can return in either order. Read the latest revision before recording each result.
 
+Use `show` for the current [compact packets](../integrations/README.md) and `node workflows/queue.mjs cleanup history` for the complete local record. Review a blocked step there before retrying. Parallel steps describe independent work. The owner can perform both directly or use one authorized helper alongside the owner.
+
 Use a private directory. Requests and evidence are plain text in files, command history and output. Supply redacted labels instead of secrets. The queue creates a local ignore file, which cannot hide files already tracked.
 
 This is a local coordination log. Anyone with write access could change it. It does not authenticate approvers, run arbitrary instructions, schedule a service or grant permissions. Use the [integration guide](../integrations/README.md) to transfer a step.
