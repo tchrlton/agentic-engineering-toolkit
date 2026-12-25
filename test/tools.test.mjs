@@ -9,7 +9,7 @@ import { compareFrames } from "../tools/compare-frames.mjs";
 import { runInNewContext } from "node:vm";
 import { checkSubject } from "../tools/commit-msg.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
-import { DEFAULTS } from "../tools/lib.mjs";
+import { commandLine, DEFAULTS } from "../tools/lib.mjs";
 import { acquireLock } from "../tools/lock.mjs";
 import { firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
@@ -227,9 +227,11 @@ test("port and lock helpers", async () => {
   await (await acquireLock(port, 0))();
 });
 
-test("lock passes arguments with spaces through and returns the command's exit code", () => {
-  const run = spawnSync(process.execPath, ["tools/lock.mjs", "node", "-e", "process.exit(process.argv[1] === 'a b' ? 7 : 1)", "a b"], { encoding: "utf8" });
+test("several arguments become one shell command with their spaces kept", () => {
+  // Not run through lock.mjs, because that would wait for the real slot on this machine.
+  const run = spawnSync(commandLine(["node", "-e", "process.exit(process.argv[1] === 'a b' ? 7 : 1)", "a b"]), { shell: true, encoding: "utf8" });
   assert.equal(run.status, 7, run.stderr);
+  assert.equal(commandLine(["npm run a && npm run b"]), "npm run a && npm run b");
 });
 
 test("commit subjects and the subagent guard", () => {
