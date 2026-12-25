@@ -20,10 +20,17 @@ export function lockHolder(port = PORT) {
   return new Promise((done) => {
     let text = "";
     const socket = connect({ host: "127.0.0.1", port });
-    socket.setTimeout(1000, () => socket.destroy());
+    // A different listener can keep an idle timeout alive with a slow stream.
+    const deadline = setTimeout(() => {
+      text = "";
+      socket.destroy();
+    }, 1000);
     socket.on("error", () => {});
     socket.setEncoding("utf8").on("data", (s) => { if ((text += s).length > 300) socket.destroy(); });
-    socket.on("close", () => done(text.replace(/\p{C}+/gu, " ").trim().slice(0, 300) || "a process that did not answer"));
+    socket.on("close", () => {
+      clearTimeout(deadline);
+      done(text.replace(/\p{C}+/gu, " ").trim().slice(0, 300) || "a process that did not answer");
+    });
   });
 }
 

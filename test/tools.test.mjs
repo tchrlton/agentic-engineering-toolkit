@@ -246,15 +246,21 @@ test("several arguments become one shell command with their spaces kept", () => 
 });
 
 test("lock names a holder that cannot answer, and frees the slot when the holder is killed", async (t) => {
-  // This holder accepts connections in the kernel but never runs its event loop again.
+  // Block the event loop without spinning a CPU. The child also stops if the test runner dies.
   const port = await freePort();
-  const code = 'import("./tools/lock.mjs").then(async (m) => { await m.acquireLock(' + port + ', 0); process.stdout.write("held"); for (;;); })';
+  const code = `import("./tools/lock.mjs").then(async (m) => {
+    await m.acquireLock(${port}, 0);
+    process.stdout.write("held");
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
+  })`;
   const child = spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => child.kill("SIGKILL"));
-  await once(child.stdout, "data");
+  const exited = once(child, "exit");
+  const ready = await Promise.race([once(child.stdout, "data"), exited]);
+  assert.equal(String(ready[0]), "held");
   await assert.rejects(acquireLock(port, 0), /held by a process that did not answer/);
   child.kill("SIGKILL");
-  await once(child, "exit");
+  await exited;
   await (await acquireLock(port, 5000))();
 });
 
