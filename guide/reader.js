@@ -1,6 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const articles = [...document.querySelectorAll("article")];
+  const searchIndex = new Map();
   const links = [...document.querySelectorAll("nav a")];
   const query = $("#query"), results = $("#results"), select = $("select");
   const sources = JSON.parse($("#sources").textContent);
@@ -37,6 +38,7 @@
   steps.setAttribute("aria-live", "polite");
   for (const name of Object.keys(routes)) chooser.add(new Option(name, name));
   chooser.onchange = () => {
+    searchIndex.delete(steps.closest("article"));
     steps.replaceChildren();
     for (const step of routes[chooser.value]) {
       const item = document.createElement("li");
@@ -163,6 +165,25 @@
     if (target) target.scrollIntoView();
     else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
   }
+  // Index on first search. Filters hide blocks but leave their text searchable.
+  function searchBlocks(article) {
+    if (searchIndex.has(article)) return searchIndex.get(article);
+    const blocks = [];
+    const chapter = article.querySelector("h1").textContent;
+    let label = chapter, anchor = article.id;
+    for (const el of article.querySelectorAll("h1,h2,h3,p:not(.group),li,tr,pre,.path")) {
+      if (/^H/.test(el.tagName)) {
+        const heading = el.textContent;
+        label = chapter === heading ? chapter : chapter + ": " + heading;
+        anchor = el.id || article.id;
+      }
+      const content = el.cells ? Array.from(el.cells, c => c.textContent).join(" · ") : el.textContent;
+      const text = content.replace(/\s+/g, " ");
+      blocks.push({ label, anchor, text, lower: text.toLowerCase() });
+    }
+    searchIndex.set(article, blocks);
+    return blocks;
+  }
   function search() {
     const term = query.value.trim().toLowerCase();
     if (!term) return show(false);
@@ -173,19 +194,16 @@
     // One result per matching block, grouped by chapter order.
     let count = 0, displayed = 0;
     for (const a of articles) {
-      let heading = a.querySelector("h1").textContent, anchor = a.id, shown = 0;
-      for (const el of a.querySelectorAll("h1,h2,h3,p:not(.group),li,tr,pre,.path")) {
-        if (/^H/.test(el.tagName)) { heading = el.textContent; anchor = el.id || a.id; }
-        const text = [...(el.cells || [el])].map((c) => c.textContent).join(" · ").replace(/\s+/g, " ");
-        const at = text.toLowerCase().indexOf(term);
+      let shown = 0;
+      for (const { label, anchor, text, lower } of searchBlocks(a)) {
+        const at = lower.indexOf(term);
         if (at < 0) continue;
         count++;
         if (++shown > 5) continue;
         displayed++;
         const link = document.createElement("a"), detail = document.createElement("span");
-        const chapter = a.querySelector("h1").textContent;
         link.href = "#" + anchor;
-        link.textContent = chapter === heading ? chapter : chapter + ": " + heading;
+        link.textContent = label;
         detail.textContent = (at > 60 ? "…" : "") + text.slice(Math.max(0, at - 60), at + 140);
         link.append(detail);
         results.append(link);
@@ -210,6 +228,10 @@
     if (!button) return;
     if (!labels.has(button)) labels.set(button, button.textContent);
     const original = labels.get(button);
+    function setLabel(text) {
+      button.textContent = text;
+      if (button.dataset.copy === "path") searchIndex.delete(button.closest("article"));
+    }
     let value;
     switch (button.dataset.copy) {
       case "all": value = markdown(articles.flatMap(a => sources[a.id])); break;
@@ -224,14 +246,14 @@
     }
     try {
       await navigator.clipboard.writeText(value);
-      button.textContent = "Copied";
+      setLabel("Copied");
     } catch {
       const field = manual.querySelector("textarea");
       field.value = value;
       manual.showModal();
       field.select();
     }
-    setTimeout(() => (button.textContent = original), 1600);
+    setTimeout(() => setLabel(original), 1600);
   });
   show(false);
 })();

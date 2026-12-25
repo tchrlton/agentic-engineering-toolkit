@@ -37,3 +37,4 @@
 | 2026-12-23 | Keep Node entry points, compile typed workflow and packet contracts, and isolate case resampling in optional Rust/Wasm | Avoid mandatory build tools for users. Check generated output and compare performance and numerical parity on the same inputs. |
 | 2026-12-24 | Compile the same Rust calculation for a native process and WebAssembly | Users can choose an execution boundary without duplicating the algorithm or making the default installation require Rust |
 | 2026-12-24 | Track research by technique in one dated register | The CLI and offline guide share sources and review dates. Validation applies only to the recorded claim and requires a reproducible check and limits. |
+| 2026-12-25 | Index guide chapters on first search | Reusing normalized text and heading links avoids repeated DOM scans and keeps indexing off the startup path. Refresh affected chapters after route selection or path label changes. |
