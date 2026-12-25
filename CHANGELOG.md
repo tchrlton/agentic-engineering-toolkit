@@ -4,7 +4,7 @@
 
 - `brief.mjs` reports the first failure's own block, its location and the totals, reads saved and UTF-16 logs, and records each run's inputs. It warns when a command exits 0 but its totals report failures.
 - Add `inputs.mjs` to say whether an earlier run still matches the files, and `command-audit.mjs` to count how agents read files in a checkout.
-- Add steps for evaluating an output filter, with one dated trial.
+- Add steps for evaluating an output filter, and a [tried and not adopted](research/not-adopted.md) page covering RTK, Context Mode and tokf.
 - Add a disposable install walkthrough, offline chapters for every skill and a dated research index.
 - Harden backup handling, local state, verification and merge checks. Skipped checks block the landing helper.
 - Leave role models and effort to the host. Make PR landing explicit-only. Omit guardrails from Codex-only module selections.

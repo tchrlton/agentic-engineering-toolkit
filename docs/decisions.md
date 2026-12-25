@@ -4,6 +4,7 @@
 |---|---|---|
 | 2026-12-24 | Separate public research intake, fixture checks and adoption | A source can justify a comparison. Only a maintainer can authorize implementation. The reporting job has issue access and never checks out code. |
 | 2026-12-24 | Improve the named `brief.mjs` wrapper and bundle no output filter | A caller can see what ran and open the full log. In one trial a filter reported failure for passing checks. The guide teaches how to test one instead. |
+| 2026-12-24 | Keep rejected tools on one dated page with what would change the decision | A popular tool gets suggested again. The reason should be findable without repeating the trial, and should not read as a permanent verdict. |
 | 2026-12-24 | Match evidence by file content, with an explicit unknown | A commit ID misses uncommitted edits, and a result should survive committing the same files. Missing data never counts as a match. |
 | 2026-12-24 | Count compound commands separately in the command audit and never judge them | Their output has several causes, so calling it waste would be a guess |
 | 2026-12-22 | Group folders by where files get installed | You can see what a folder is for, and the installer stays a plain copy |

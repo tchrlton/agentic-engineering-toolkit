@@ -171,5 +171,5 @@ Find a technique by source, problem or stage. Dates indicate when the record was
 - Test: Run node --test test/tools.test.mjs. The brief cases require an exact exit code, the real failure ahead of passing lines that mention errors, its location, the totals and a readable UTF-16 log.
 - Artifact: `tools/brief.mjs`
 - Result: One trial of RTK 1.4.0 on Windows with PowerShell and pnpm kept most exit codes but reported failure for a passing type check and lint, and could not decode a UTF-16 log.
-- Limits: One machine and one version, with hooks tested on sample payloads only. The raw trial data is not published here, so this is not reproducible evidence. No effect on cost or task quality was measured.
+- Limits: One machine and one version, with hooks tested on sample payloads only. Only a [summary of the trial](not-adopted.md#rtk) is published, so this is not reproducible evidence. No effect on cost or task quality was measured.
 - Next: Repeat the passing cases on Linux and with npm before drawing a wider conclusion.

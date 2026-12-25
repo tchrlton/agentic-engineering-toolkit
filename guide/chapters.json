@@ -10,6 +10,7 @@
   {"group":"Toolkit","title":"Evaluate an agent","file":"evals/README.md"},
   {"group":"Toolkit","title":"Engineering standards","file":"standards/README.md"},
   {"group":"Toolkit","title":"Research register","file":"research/register.md"},
+  {"group":"Toolkit","title":"Tried and not adopted","file":"research/not-adopted.md"},
   {"group":"Toolkit","title":"From practice to evidence","file":"research/README.md"},
   {"group":"Toolkit","title":"Project tools","file":"tools/README.md"},
   {"group":"Toolkit","title":"Prompts","folder":"prompts"},

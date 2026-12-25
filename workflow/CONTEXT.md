@@ -24,7 +24,7 @@ A filter shortens command output before the agent reads it. It can also remove t
 
 Prefer a wrapper you call by name over a hook that rewrites commands invisibly. Recheck after a version change, and avoid filtering the same output twice.
 
-**One dated trial.** On 24 December 2026, [RTK](https://www.rtk-ai.app/) 1.4.0 was tested on one Windows setup with PowerShell, pnpm and TypeScript. It shortened a broad diff and a failing test run and kept the exit codes of most commands. It also reported failure for a passing type check and a passing lint, where it had started a different linter, and could not decode a UTF-16 log. Its rewrite hooks were tested with sample payloads only, never in a live session. That setup kept its own wrapper. This says nothing about other platforms, package managers or later versions. Run the six steps on yours.
+**Our trials.** We tested RTK and Context Mode on one Windows setup and adopted neither. See [tried and not adopted](https://github.com/tchrlton/agentic-engineering-toolkit/blob/main/research/not-adopted.md) for what worked, what failed and what would change the decision. Run the six steps on yours.
 
 ## When to check context
 

@@ -11,7 +11,7 @@ Start with the [research register](register.md). Each entry tracks one technique
 | Implemented | A usable local artifact and a way to exercise it | Compare outcomes on a fixed fixture |
 | Validated | Reproducible evidence of a stated result with limits | Recheck after a relevant change and retire claims that no longer hold |
 
-A candidate can fail. Record a negative result and keep the last defensible stage. A working demo cannot show that a model performs better. A published benchmark cannot establish local benefit.
+A candidate can fail. Record a negative result and keep the last defensible stage. When the candidate is a whole tool, add it to [tried and not adopted](not-adopted.md). A working demo cannot show that a model performs better. A published benchmark cannot establish local benefit.
 
 ## Run a review
 

@@ -12,6 +12,7 @@ Use the toolkit to give a coding agent a clear job, check what it did and keep t
 | Repeated checks bury errors | Install [tools](../tools/README.md) and run `node tools/agent/brief.mjs node --version` in a Git project | Status and a local log path appear |
 | A check may already have run | Run `node tools/agent/inputs.mjs` after using `brief.mjs` | The earlier run is listed as match, docs only, changed or unknown |
 | A tool promises shorter output | Follow the [filter steps](../workflow/CONTEXT.md#evaluate-an-output-filter) | A passing and a failing run keep their exit code, location and counts |
+| A popular tool looks worth adding | Check [tried and not adopted](../research/not-adopted.md) | An earlier trial, or none, and what would change the decision |
 | A decision spans sessions | Follow the [queue example](../workflows/README.md#try-a-decision) | Revision 3 waits for the owner and produces no work packet |
 | Another host needs context | Inspect a [packet](../integrations/README.md) in the queue output | The step and boundary travel together without dispatch |
 | A specialist might help | Choose a [role](../workflow/MODEL-ROUTING.md) and write a [helper brief](../prompts/helper-brief.md) | Ownership and evidence are clear before any authorized launch |

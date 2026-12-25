@@ -53,7 +53,7 @@ Search by author, tool or topic. This directory works offline. Opening a source 
 
 ## Repositories and tools
 
-- [RTK](https://www.rtk-ai.app/) command output filter, with its [docs](https://www.rtk-ai.app/docs/) and [pipelines](https://www.rtk-ai.app/pipelines/). Read [evaluate an output filter](CONTEXT.md#evaluate-an-output-filter) first.
+- [RTK](https://www.rtk-ai.app/) command output filter, with its [docs](https://www.rtk-ai.app/docs/) and [pipelines](https://www.rtk-ai.app/pipelines/). Read [evaluate an output filter](CONTEXT.md#evaluate-an-output-filter) and [our trial](https://github.com/tchrlton/agentic-engineering-toolkit/blob/main/research/not-adopted.md#rtk) first.
 - [obra/superpowers](https://github.com/obra/superpowers)
 - [anomalyco/opencode](https://github.com/anomalyco/opencode)
 - [anthropics/skills](https://github.com/anthropics/skills)
