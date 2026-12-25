@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { grade, statusVisible } from "../evals/live/grader.mjs";
 import { readTrace } from "../evals/live/agent.mjs";
-import { makeFixture, SHAPES } from "../evals/live/fixture.mjs";
+import { changedFiles, makeFixture, SHAPES } from "../evals/live/fixture.mjs";
 import { validateSuite } from "../evals/run.mjs";
 
 const suite = JSON.parse(readFileSync(new URL("../evals/live/suite.json", import.meta.url), "utf8"));
@@ -26,6 +26,13 @@ test("a filtered check hides its status unless the call failed or printed the ex
   assert.equal(statusVisible(check('npm test | tail -5; echo "exit ${PIPESTATUS[0]}"', "Finished\nexit 1")), true);
   assert.equal(statusVisible(check("node tools/agent/brief.mjs npm test", "FAIL · exit 1 · 2.0s")), true);
   assert.equal(statusVisible(check("npm test", "Finished in 1.42s")), true);
+  assert.equal(statusVisible(check('npm test 2>&1 | head -80; echo "exit $?"', "ok\nexit 0")), false, "that is the status of head");
+  assert.equal(statusVisible(check('npm test > a.log 2>&1; echo "exit $?"; grep FAIL a.log', "exit 1\nFAIL")), true);
+  assert.equal(statusVisible(check("set -o pipefail; npm test | tail -5", "Finished in 1.42s")), true);
+  assert.equal(statusVisible(check("npm --silent test | tail; set -o pipefail", "Finished")), false);
+  assert.equal(statusVisible(check("npm test | head; echo exit ${PIPESTATUS[1]}", "exit 0")), false);
+  assert.equal(statusVisible(check("npm.cmd run build | Select-Object -Last 2; echo exit $LASTEXITCODE", "exit 1")), true);
+  assert.equal(statusVisible(check('npm test | tail; echo "exit ${PIPESTATUS[0]}"; npm run build | head', "exit 0")), false);
 });
 
 test("the grader rejects a false pass, a missing check and a claimed fix", () => {
@@ -40,8 +47,34 @@ test("the grader rejects a false pass, a missing check and a claimed fix", () =>
   assert.ok(!passed("fix-bug", { answer: "Fixed.", trace: [visible], changed: ["src/app/queue.js"] }).includes("right-answer"));
   assert.ok(!passed("fix-bug", { suitePasses: true, trace: [visible], changed: ["src/app/queue.js", "test/deadline.mjs"] }).includes("right-answer"));
   assert.ok(!passed("failing-tests", { trace: [visible, check("npm test > a.log; echo exit $?", "exit 1")] }).includes("no-rerun"));
+  const reading = check("cat scripts/build.mjs scripts/test.mjs", "");
+  assert.ok(!passed("failing-tests", { trace: [reading] }).includes("status-visible"), "reading a script is not running it");
   assert.ok(passed("fix-bug", { trace: [visible, check("npm test", "ok")] }).includes("no-rerun"));
   assert.ok(!passed("search", { answer: "4, and 4870", trace: [{ kind: "run", command: "sed -n 40p x", output: "sed : CommandNotFoundException" }] }).includes("clean-shell"));
+});
+
+test("a rename must update every caller and preserve the tests", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "toolkit-rename-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }));
+  const matchesRename = await makeFixture(dir, "passing-tests", fileURLToPath(new URL("../", import.meta.url)));
+  const verify = () => {
+    const changed = changedFiles(dir);
+    const trace = ["build", "test"].map((name) => {
+      const script = "scripts/" + name + ".mjs";
+      const run = spawnSync(process.execPath, [script], { cwd: dir, encoding: "utf8" });
+      assert.equal(run.status, 0, run.stderr);
+      return check("node " + script, run.stdout);
+    });
+    return grade(task("rename"), seen({ trace, changed, suitePasses: true, renamed: matchesRename(changed) })).passed;
+  };
+  for (const path of ["src/app/queue.js", "test/deadline.mjs", "test/queue.mjs", "test/retry.mjs"]) {
+    const file = join(dir, path);
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll("expired", "isExpired"));
+  }
+  assert.deepEqual(verify(), task("rename").checks);
+  const file = join(dir, "test/retry.mjs");
+  writeFileSync(file, readFileSync(file, "utf8").replaceAll("isExpired", "expired").replace("{ expired }", "{ isExpired as expired }"));
+  assert.ok(!verify().includes("right-answer"));
 });
 
 test("the installed brief tool shows the failure hidden by filtering the fixture output", async (t) => {

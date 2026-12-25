@@ -1,7 +1,7 @@
 // Builds a small disposable project with one toolkit revision installed, the way a user would have it.
 // Edit the files the toolkit ships (instructions, starter, tools, guardrails, skills, workflow) to change what the agent sees.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -37,7 +37,14 @@ export const SHAPES = {
 export async function makeFixture(dir, name, toolkit) {
   if (!Object.hasOwn(SHAPES, name)) throw Error("Unknown fixture " + name);
   const shape = SHAPES[name];
-  const write = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text); };
+  const renamed = new Map();
+  const write = (path, text) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+    if (/^(src|test)\//.test(path) && /\bexpired\b/.test(text)) {
+      renamed.set(path, text.replace(/\bexpired\b/g, "isExpired"));
+    }
+  };
   const { install, plan } = await import(pathToFileURL(join(toolkit, "bin/toolkit.mjs")).href);
   const names = ["starter", "tools", "guardrails", "skill/review", "skill/refine", "skill/handoff"];
   install(dir, plan({ target: dir, names, clients: ["claude"], root: toolkit }));
@@ -78,6 +85,14 @@ export async function makeFixture(dir, name, toolkit) {
   write(".agent-work/instructions.md", global + "\n" + readFileSync(join(dir, "AGENTS.md"), "utf8"));
   // Leave the personal instruction file on this machine out of the measurement.
   write(".agent-work/settings.json", JSON.stringify({ claudeMdExcludes: ["**/.claude/CLAUDE.md"] }));
+
+  // Keep the expected edit outside the project. A passing suite alone can miss deleted tests or an alias.
+  return function matchesRename(changed) {
+    return renamed.size > 0 && changed.length === renamed.size && changed.every((path) => {
+      const file = join(dir, path);
+      return renamed.has(path) && existsSync(file) && readFileSync(file, "utf8").replaceAll("\r\n", "\n") === renamed.get(path);
+    });
+  };
 }
 
 export const changedFiles = (dir) => execFileSync("git", ["status", "--porcelain", "-uall"], { cwd: dir, encoding: "utf8" })

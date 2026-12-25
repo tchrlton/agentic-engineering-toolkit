@@ -42,7 +42,9 @@ The candidate is this checkout, including uncommitted edits. The baseline is `or
 | `no-rerun` | Running a whole check again only to read its output differently |
 | `clean-shell` | Commands the shell refused, such as a blocked script or another shell's syntax |
 
-Use a subscription login for `claude`. The adapter removes provider API keys and provider routing variables from its environment. The example uses 18 sessions per variant. `EVAL_MODEL` selects the model, with `sonnet` as the default. Check the model recorded in the results before comparing. A usage-limit error stops collection. A missing result file provides no trial score.
+The example uses 21 sessions per variant. Use the existing subscription login. Set `EVAL_MODEL` to select the model and `EVAL_SHELL` to choose `bash` (default), `powershell` or `both`. Keep the shell fixed and compare only rows with the same model and suite revision. A usage-limit error stops collection. An empty result file provides no trial score.
+
+Revision `live-4` adds a rename across source and test files. It checks the exact edit against the original fixture, allowing line-ending differences, and requires both build and test commands. For filtered checks, printing the last filter's exit code does not establish that the check passed.
 
 The adapter supplies the toolkit's global instructions and the fixture's `AGENTS.md` explicitly, and excludes the personal instruction file. Compare both variants on the same machine so installed skills and shells stay consistent. Checks use patterns for familiar shell commands and reports. Inspect local evidence for cases the patterns missed.
 
