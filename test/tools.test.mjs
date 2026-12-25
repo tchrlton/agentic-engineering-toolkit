@@ -168,6 +168,25 @@ test("a run matches only while its files do, and unknown is never a match", () =
   assert.equal(check("missing.json").status, 2);
 });
 
+test("inputs lists each run independently and sees edits on the next listing", () => {
+  const { dir, git, tool } = project(PASS);
+  assert.match(tool("inputs").stdout, /No recorded runs/);
+  const clean = { head: git("rev-parse", "HEAD"), files: {} };
+  const save = (id, run) => writeFileSync(join(dir, ".agent-work", `run-${id}-1.json`), JSON.stringify(run));
+  save(1, { exit: 3, before: clean, after: clean });
+  save(2, { exit: 0, before: clean, after: clean });
+  save(3, { exit: 0 });
+  const listed = tool("inputs");
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.deepEqual(listed.stdout.trim().split(/\r?\n/).map(line => line.split(" · no date")[0]), [
+    "exit 0 · inputs unknown (no inputs recorded)",
+    "exit 0 · inputs match",
+    "exit 3 · inputs match",
+  ]);
+  writeFileSync(join(dir, "app.js"), "1");
+  assert.equal(tool("inputs").stdout.match(/inputs changed \(app\.js\)/g)?.length, 2);
+});
+
 test("checkpoint writes the latest note and keeps history", () => {
   const { dir, tool } = project(PASS);
   assert.equal(tool("checkpoint", "one", "two").status, 2);

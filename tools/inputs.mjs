@@ -44,9 +44,13 @@ const unknown = (why) => ({ kind: "unknown", why, paths: [] });
 
 // kind: match | docs | changed | unknown. Missing or unreadable data is unknown, never a match.
 export function compare(run, dir = root(), config = loadConfig(dir)) {
+  return compareWith(run, dir, config, () => snapshot(dir));
+}
+
+function compareWith(run, dir, config, currentSnapshot) {
   if (!valid(run?.before) || !valid(run?.after)) return unknown("no inputs recorded");
   if (JSON.stringify(run.before) !== JSON.stringify(run.after)) return unknown("inputs changed during the run");
-  const now = snapshot(dir);
+  const now = currentSnapshot();
   if (!now) return unknown("no commit in this checkout");
   const old = run.before;
   let moved = [];
@@ -79,17 +83,25 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const args = process.argv.slice(2);
   try {
     if (args.length > 1 || args[0]?.startsWith("-")) throw Error("usage: inputs.mjs [run.json]");
-    const read = (file) => {
+    const read = (file, check = compare) => {
       const run = JSON.parse(readFileSync(file, "utf8"));
-      const result = compare(run);
+      const result = check(run);
       console.log(`exit ${run.exit ?? "unknown"} · ${describe(result)} · ${run.end ?? "no date"} · ${String(run.command ?? "no command").slice(0, 120)}`);
       return run.exit === 0 && ["match", "docs"].includes(result.kind);
     };
     if (args.length) process.exitCode = read(args[0]) ? 0 : 1;
     else {
-      const dir = stateDir();
+      const repo = root();
+      const dir = stateDir(repo);
       const runs = readdirSync(dir).filter((f) => /^run-\d+-\d+\.json$/.test(f)).sort().slice(-8).reverse();
-      for (const file of runs) read(join(dir, file));
+      let config, now;
+      const currentSnapshot = () => {
+        // A failed snapshot (null) also applies to the whole listing.
+        if (now === undefined) now = snapshot(repo);
+        return now;
+      };
+      const check = (run) => compareWith(run, repo, config ??= loadConfig(repo), currentSnapshot);
+      for (const file of runs) read(join(dir, file), check);
       if (!runs.length) console.log("No recorded runs. Use brief.mjs to run a check.");
     }
   } catch (error) {
