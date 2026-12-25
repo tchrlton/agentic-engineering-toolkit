@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-25 | Let the process holding the machine slot say who it is, over the port it already holds | Agents wrote their own folder locks to see the owner. A folder outlives a killed job, so those needed a staleness rule. The port is released by the system and cannot disagree with its holder. |
 | 2026-12-25 | Keep other people's prompts word for word in `prompts/goated/`, credited and outside the MIT license | The exact wording is what makes them worth saving. This is an exception to linking instead of copying. |
 | 2026-12-25 | Run a registered experiment for each proposal and call it supported only when it beats the baseline | Passing baseline checks said nothing about the proposal. Experiments are reviewed code on main, looked up by key, so issue text never runs. |
 | 2026-12-25 | Require an owner approval that a later edit cancels before any build | The label alone could be stale or set by someone else. An agent using the owner's login can still set it, so the agent brief forbids that. |

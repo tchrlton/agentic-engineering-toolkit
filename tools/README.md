@@ -11,7 +11,7 @@ Small Node scripts with no dependencies, installed to `tools/agent/` in a projec
 | `prepr.mjs` | The gate before merging. **Merges `origin/<base>` into your branch**, runs the checks the diff needs, writes a receipt |
 | `land.mjs` | Squash-merges a PR with `gh`, only when the receipt, checks, reviews and head commit all match. `--dry-run` only reports |
 | `port.mjs` | Finds a free dev port, or stops a dev server whose command line references this checkout (a heuristic) |
-| `lock.mjs` | Lets one GPU, browser or timing job run at a time across worktrees |
+| `lock.mjs` | Lets one GPU, browser or timing job run at a time across worktrees. `--who` says who holds the slot and since when |
 | `compare-frames.mjs` | Compares two folders of screenshots pixel by pixel. Needs Playwright in the project |
 | `commit-msg.mjs` | Conventional Commits check for a git hook |
 
