@@ -19,7 +19,7 @@ The scoring command grades supplied observations. It cannot establish the truth 
 node evals/collect.mjs evals/suite.json examples/fixture-grader.mjs 2 examples/fixture-agent.mjs
 ```
 
-This runs six independent processes for requests and six for grading. Save stdout as UTF-8 JSON and pass it to the runner. Add a second adapter path to compare two variants. The fixture adapter is deterministic and has no model behind it. Each adapter reads a JSON request on stdin and returns model, output, actions and optional skill and resource measurements. The grader receives task and observation and returns passed check IDs and evidence.
+This runs six independent processes for requests and six for grading. Save stdout as UTF-8 JSON and pass it to the runner. Add a second adapter path to compare two variants. Put `--jobs=4` first to run four trials at a time. Rows keep the same order. Keep the default of one when elapsed time is part of the comparison, because parallel trials slow each other down. The fixture adapter is deterministic and has no model behind it. Each adapter reads a JSON request on stdin and returns model, output, actions and optional skill and resource measurements. The grader receives task and observation and returns passed check IDs and evidence.
 
 Use trusted local scripts only. Processes inherit your environment and are not sandboxed. A live adapter must obtain actions from an independent trace and isolate the fixture from grading files. A grader must inspect the result, not trust a self-reported success flag. Do not save secrets or private transcripts.
 
