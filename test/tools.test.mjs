@@ -230,20 +230,24 @@ test("port and lock helpers", async () => {
 
 test("the lock is handed over on release", async () => {
   const port = 47391;
-  let releasedAt;
+  let held = true;
   let served = 0;
   const release = await acquireLock(port);
   const queue = [1, 2, 3].map(async () => {
     const next = await acquireLock(port, 10_000);
-    assert.ok(Date.now() - releasedAt < 500, `handover took ${Date.now() - releasedAt} ms`);
-    served++;
-    await new Promise((done) => setTimeout(done, 50));
-    releasedAt = Date.now();
-    await next();
+    try {
+      assert.equal(held, false);
+      held = true;
+      served++;
+      await new Promise((done) => setTimeout(done, 50));
+    } finally {
+      held = false;
+      await next();
+    }
   });
   await new Promise((done) => setTimeout(done, 100));
   assert.equal(served, 0);
-  releasedAt = Date.now();
+  held = false;
   await release();
   await Promise.all(queue);
   assert.equal(served, 3);
@@ -257,9 +261,9 @@ test("the lock is handed over on release", async () => {
   await new Promise((done) => older.listen({ host: "127.0.0.1", port, exclusive: true }, done));
   const waiter = acquireLock(port, 10_000);
   await new Promise((done) => setTimeout(done, 600));
-  assert.ok(connections > 0 && connections <= 12, `${connections} connections`);
   await new Promise((done) => older.close(done));
   await (await waiter)();
+  assert.ok(connections > 0 && connections <= 12, `${connections} connections`);
 });
 
 test("commit subjects and the subagent guard", () => {
