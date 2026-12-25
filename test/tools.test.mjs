@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -11,7 +11,7 @@ import { checkSubject } from "../tools/commit-msg.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
 import { DEFAULTS } from "../tools/lib.mjs";
 import { acquireLock } from "../tools/lock.mjs";
-import { firstFreePort, stopDecision } from "../tools/port.mjs";
+import { commandLineOf, firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
 import { classify } from "../workflow/command-audit.mjs";
 import { verdict } from "../roles/hooks/subagent-guard.mjs";
@@ -225,6 +225,32 @@ test("port and lock helpers", async () => {
   await assert.rejects(acquireLock(port, 0), /Slot busy/);
   await release();
   await (await acquireLock(port, 0))();
+});
+
+test("port --stop removes the pid file of an exited process and refuses a live unrelated one", () => {
+  const dir = temp();
+  const stop = (file) => spawnSync(process.execPath, [resolve("tools/port.mjs"), "--stop", file], { encoding: "utf8" });
+  const gone = spawnSync(process.execPath, ["-e", ""]);
+  const goneFile = join(dir, "gone.pid");
+  writeFileSync(goneFile, String(gone.pid));
+  assert.equal(commandLineOf(gone.pid), null); // a reused pid is possible in theory; acceptable here
+  const result = stop(goneFile);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /is not running/);
+  assert.equal(existsSync(goneFile), false);
+
+  const live = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  try {
+    const liveFile = join(dir, "live.pid");
+    writeFileSync(liveFile, String(live.pid));
+    const refused = stop(liveFile);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.match(refused.stdout, /not from this worktree/);
+    assert.equal(existsSync(liveFile), true);
+    process.kill(live.pid, 0); // throws if the process was stopped
+  } finally {
+    live.kill();
+  }
 });
 
 test("commit subjects and the subagent guard", () => {

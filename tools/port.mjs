@@ -59,6 +59,13 @@ export function isPortFree(port) {
 
 // Real lookup: the command line of a pid, or null if no such process is running.
 export function commandLineOf(pid) {
+  // Signal 0 only tests existence, and is far cheaper than PowerShell. Only ESRCH proves the
+  // process is gone; success or EPERM (alive, not ours) falls through to the real lookup.
+  try {
+    process.kill(pid, 0);
+  } catch (error) {
+    if (error.code === "ESRCH") return null;
+  }
   const result =
     process.platform === "win32"
       ? spawnSync(
@@ -88,7 +95,9 @@ function stopFromPidFile(file) {
   }
   const pid = Number(text);
   if (!Number.isSafeInteger(pid) || pid <= 1) return 1;
-  const decision = stopDecision({ pid, commandLine: commandLineOf(pid), root: root() });
+  const commandLine = commandLineOf(pid);
+  // The repository root (a git spawn) is only needed when the process is still running.
+  const decision = stopDecision({ pid, commandLine, root: commandLine === null ? "" : root() });
   if (!decision.stop) {
     console.log(`[port] ${decision.reason}.`);
     if (decision.gone) {
