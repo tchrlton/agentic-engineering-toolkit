@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-25 | Keep other people's prompts word for word in `prompts/goated/`, credited and outside the MIT license | The exact wording is what makes them worth saving. This is an exception to linking instead of copying. |
 | 2026-12-25 | Run a registered experiment for each proposal and call it supported only when it beats the baseline | Passing baseline checks said nothing about the proposal. Experiments are reviewed code on main, looked up by key, so issue text never runs. |
 | 2026-12-25 | Require an owner approval that a later edit cancels before any build | The label alone could be stale or set by someone else. An agent using the owner's login can still set it, so the agent brief forbids that. |
 | 2026-12-25 | Keep labels as the source of truth and mirror them to one Project with a local sync | The workflow token cannot write to a user's Project, and storing a personal token in the repository would add risk for a view. |
