@@ -8,7 +8,7 @@ import { closeSync, fstatSync, openSync, readSync, writeFileSync } from "node:fs
 import { join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { snapshot } from "./inputs.mjs";
-import { root, stateDir } from "./lib.mjs";
+import { commandLine, root, stateDir } from "./lib.mjs";
 
 const TAIL = 1024 * 1024;
 const args = process.argv.slice(2);
@@ -84,12 +84,7 @@ if (reading) {
   console.log(`LOG · command exit unknown · ${failed ? "failures recorded" : "no failure total found"} · ${args[1]}`);
   report(log, failed);
 } else {
-  // One argument is a shell command line. Several are quoted so their spaces survive.
-  const quote = (s) => {
-    if (/^[\w@%+=:,./\\-]+$/.test(s)) return s;
-    return process.platform === "win32" ? `"${s.replaceAll('"', '\\"')}"` : `'${s.replaceAll("'", "'\\''")}'`;
-  };
-  const command = args.length === 1 ? args[0] : args.map(quote).join(" ");
+  const command = commandLine(args);
   let top;
   try {
     top = root();

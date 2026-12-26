@@ -30,7 +30,7 @@ if (version === "new") {
     state = advance(state, event);
     n++;
   }
-  if (version !== "show") {
+  if (version !== "show" && version !== "history") {
     if (String(n) !== version) throw Error("Stale revision. Show the job again.");
     const event = { action, step, evidence: args.join(" "), recordedAt: new Date().toISOString() };
     state = advance(state, event);
@@ -38,4 +38,5 @@ if (version === "new") {
   }
 }
 if (version === "new") writeFileSync(file(0), JSON.stringify(state), {flag:"wx"});
-console.log(JSON.stringify({ revision:n, route:state.route, request:state.request, history:state.history, ...inspect(state) }, null, 2));
+console.log(JSON.stringify({ revision:n, route:state.route, request:state.request,
+  history: version === "history" ? state.history : undefined, ...inspect(state) }, null, 2));

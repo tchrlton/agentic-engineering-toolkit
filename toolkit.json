@@ -27,7 +27,7 @@
     },
     "tools": {
       "scope": "project",
-      "about": "Command summaries, checkpoints, pre-PR gate, guarded merge, port and lock helpers",
+      "about": "Command summaries, checkpoints, model usage slots, pre-PR gate, guarded merge, port and lock helpers",
       "files": [
         { "from": "tools", "to": "tools/agent", "skip": ["agent-tools.json"] },
         { "from": "tools/agent-tools.json", "to": "agent-tools.json", "seed": true }
