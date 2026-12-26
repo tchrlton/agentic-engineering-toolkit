@@ -33,6 +33,24 @@ test("exclude unmatched trials, changed revisions and duplicate runs", () => {
   assert.throws(() => evaluate(suite,rows));
 });
 
+test("the report flags mismatched effort, and keeps missing effort unknown", t => {
+  const last = sample().at(-1).variant;
+  const effort = pick => sample().map(r => ({ ...r, effort: pick(r) }));
+  const split = effort(r => r.variant === last ? "high" : "low");
+  assert.equal(evaluate(suite, sample()).effort, "unknown");
+  assert.equal(evaluate(suite, effort(() => "low")).effort, "clear");
+  assert.equal(evaluate(suite, split).effort, "confounded");
+  assert.equal(evaluate(suite, split, "effort").effort, "clear");
+  assert.equal(evaluate(suite, [...split.slice(0, -1), { ...split.at(-1), effort: undefined }]).effort, "unknown");
+  assert.throws(() => evaluate(suite, effort(() => 3)), /Invalid/);
+  const dir = mkdtempSync(join(tmpdir(), "effort-test-")), file = join(dir, "runs.json");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(file, JSON.stringify(split));
+  const run = (...flags) => spawnSync(process.execPath, ["evals/run.mjs", ...flags, "evals/suite.json", file], { encoding: "utf8" });
+  assert.match(run().stderr, /Requested effort differs/);
+  assert.equal(run("--vary=effort").stderr, "");
+});
+
 test("execute a request and a separate grader for each case", () => {
   const run = spawnSync(process.execPath, ["evals/collect.mjs","evals/suite.json",
     "examples/fixture-grader.mjs","1","examples/fixture-agent.mjs"],{encoding:"utf8"});

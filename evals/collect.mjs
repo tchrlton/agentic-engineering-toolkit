@@ -128,8 +128,8 @@ async function collect(state) {
         const elapsedMs = Math.round(performance.now() - started);
         state?.save();
         const { passed, evidence } = await call(grader, { task, observation });
-        const { model, actions, skill, tokens, interventions, costUsd } = observation;
-        const row = { revision: suite.revision, variant: "adapter-" + (i + 1), model, trial, id: task.id,
+        const { model, effort, actions, skill, tokens, interventions, costUsd } = observation;
+        const row = { revision: suite.revision, variant: "adapter-" + (i + 1), model, effort, trial, id: task.id,
           skill, actions, tokens, usage: attempt?.usage, interventions, costUsd, elapsedMs, passed, evidence };
         if (batch) {
           evaluate({ ...suite, cases: [task] }, [{ ...row, trial: 1 }]);

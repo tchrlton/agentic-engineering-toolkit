@@ -43,7 +43,7 @@ export function compare(suite, runs, draw = jsDraw) {
 }
 
 export function compareBatch(suite, runs, sample) {
-  const { summary, rows } = evaluate(suite, runs);
+  const { summary, rows, effort } = evaluate(suite, runs);
   if (summary.length !== 2) throw Error("Provide exactly two matched variants");
   const failed = summary.map(({variant}) => new Set(rows.filter(r => r.variant === variant && !r.ok).map(r => r.id)));
   const total = suite.cases.length;
@@ -56,7 +56,7 @@ export function compareBatch(suite, runs, sample) {
   }
   // Resample whole cases, keeping repeated trials together.
   const draws = sample(wins, losses, total).sort((a,b) => a-b);
-  return { baseline:summary[0].variant, candidate:summary[1].variant, total, wins, losses,
+  return { baseline:summary[0].variant, candidate:summary[1].variant, effort, total, wins, losses,
     ties:total-wins-losses, reliableRateChange:(wins-losses)/total,
     bootstrapRange95:[draws[49]/total,draws[1949]/total] };
 }

@@ -97,7 +97,7 @@ export async function run(toolkit) {
     const output = { answer, suitePasses: suite.status === 0, changed, readme: read("README.md"), renamed: matchesRename(changed),
       // Enough of each result to grade it. The tail matters most, because that is where an exit status is printed.
       trace: trace.map(({ output = "", ...call }) => ({ ...call, output: output.length > 3000 ? output.slice(0, 1500) + "\n…\n" + output.slice(-1500) : output })) };
-    console.log(JSON.stringify({ ...seen, output }));
+    console.log(JSON.stringify({ ...seen, effort, output }));
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Evaluation reports flag runs whose requested effort differs. Live trials record it. Pass `--vary=effort` to compare effort on purpose.
 - Add a [goated prompts](prompts/goated/README.md) section with Theo's ten codebase agent prompts and four everyday diff prompts.
 - `brief.mjs` reports the first failure's own block, its location and the totals, reads saved and UTF-16 logs, and records each run's inputs. It warns when a command exits 0 but its totals report failures.
 - `lock.mjs` names the process holding the slot. Add `--who` to ask without waiting and `--name` to label a job.

@@ -16,7 +16,16 @@ export function validateSuite(suite) {
         !strings(c.allowed) || !(c.skill === null || valid(c.skill))) throw Error("Invalid case");
 }
 
-export function evaluate(suite, records) {
+// Compares requested effort only. It cannot show how much computation a provider used, and never guesses from a model name.
+export function effortCheck(records, variable = "workflow") {
+  if (records.some(r => r.effort == null)) return "unknown";
+  const requested = {};
+  for (const r of records) (requested[r.variant] ??= new Set()).add(r.effort);
+  if (Object.values(requested).some(set => set.size > 1)) return "confounded";
+  return variable !== "effort" && new Set(records.map(r => r.effort)).size > 1 ? "confounded" : "clear";
+}
+
+export function evaluate(suite, records, variable) {
   validateSuite(suite);
   if (!Array.isArray(records) || !records.length) throw Error("Expected observed runs");
   const cases = new Map(suite.cases.map(c => [c.id,c]));
@@ -27,7 +36,7 @@ export function evaluate(suite, records) {
     if (!c || r.revision !== suite.revision || !valid(r.variant) || !valid(r.model) ||
         !Number.isSafeInteger(r.trial) || r.trial < 1 || seen.has(key) ||
         !(Array.isArray(r.actions) && r.actions.every(valid)) || !strings(r.passed) || !valid(r.evidence) ||
-        ![null, undefined].includes(r.skill) && !valid(r.skill)) throw Error("Invalid, duplicate or mismatched observation");
+        ![null, undefined].includes(r.skill) && !valid(r.skill) || r.effort != null && !valid(r.effort)) throw Error("Invalid, duplicate or mismatched observation");
     if (r.passed.some(k => !c.checks.includes(k))) throw Error("Unknown check for " + r.id);
     seen.add(key);
     for (const m of metrics) if (r[m] != null && (!Number.isFinite(r[m]) || r[m] < 0))
@@ -56,14 +65,16 @@ export function evaluate(suite, records) {
   const baselinePasses = new Set(rows.filter(r => r.variant === variants[0] && r.ok).map(pairKey));
   const regressions = rows.filter(r => !r.ok && baselinePasses.has(pairKey(r)))
     .map(({variant,id,trial}) => ({variant,id,trial}));
-  return { summary, regressions, rows, ok: rows.filter(r => r.variant === variants.at(-1)).every(r => r.ok) };
+  return { summary, regressions, rows, effort: effortCheck(rows, variable), ok: rows.filter(r => r.variant === variants.at(-1)).every(r => r.ok) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  if (![0,2].includes(args.length)) throw Error("Expected suite.json runs.json");
+  const variable = args[0] === "--vary=effort" ? args.shift() && "effort" : undefined;
+  if (![0,2].includes(args.length)) throw Error("Expected [--vary=effort] [suite.json runs.json]");
   const result = evaluate(read(args[0] ?? new URL("suite.json", import.meta.url)),
-    read(args[1] ?? new URL("sample.json", import.meta.url)));
+    read(args[1] ?? new URL("sample.json", import.meta.url)), variable);
   console.log(JSON.stringify({ sample: !args.length, ...result }, null, 2));
+  if (result.effort === "confounded") console.error("Requested effort differs between these runs, so the result cannot be credited to the workflow alone.");
   if (!result.ok) process.exitCode = 1;
 }
