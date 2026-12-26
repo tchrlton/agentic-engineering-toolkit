@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -225,15 +227,24 @@ test("landing needs an open, clean PR and a receipt for the same head and base",
   for (const stale of [undefined, { ...receipt, passed: false }, { ...receipt, base: head }]) assert.equal(decideLanding(pr, stale).merge, false);
 });
 
+// Several checkouts on one machine may run this file at once, so no test uses a fixed port.
+async function freePort() {
+  const server = createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address();
+  await new Promise((done) => server.close(done));
+  return port;
+}
+
 test("port and lock helpers", async () => {
   assert.equal(await firstFreePort((p) => p === 4402), 4402);
   assert.equal(stopDecision({ pid: 23, commandLine: "node /work/app/x", root: "/work/app" }).stop, true);
   for (const path of ["/work/app-old/x", "/other/work/app/x"])
     assert.equal(stopDecision({ pid: 23, commandLine: "node " + path, root: "/work/app" }).stop, false);
   assert.equal(stopDecision({ pid: 1, commandLine: "node /elsewhere", root: "/work/app" }).stop, false);
-  const port = 47399;
-  const release = await acquireLock(port);
-  await assert.rejects(acquireLock(port, 0), /Slot busy/);
+  const port = await freePort();
+  const release = await acquireLock(port, 0, "browser\ntests");
+  await assert.rejects(acquireLock(port, 0), new RegExp(`Slot busy .*held by browser tests · pid ${process.pid} · since \\d{4}-`));
   await release();
   await (await acquireLock(port, 0))();
 });
@@ -243,6 +254,25 @@ test("several arguments become one shell command with their spaces kept", () => 
   const run = spawnSync(commandLine(["node", "-e", "process.exit(process.argv[1] === 'a b' ? 7 : 1)", "a b"]), { shell: true, encoding: "utf8" });
   assert.equal(run.status, 7, run.stderr);
   assert.equal(commandLine(["npm run a && npm run b"]), "npm run a && npm run b");
+});
+
+test("lock names a holder that cannot answer, and frees the slot when the holder is killed", async (t) => {
+  // Block the event loop without spinning a CPU. The child also stops if the test runner dies.
+  const port = await freePort();
+  const code = `import("./tools/lock.mjs").then(async (m) => {
+    await m.acquireLock(${port}, 0);
+    process.stdout.write("held");
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
+  })`;
+  const child = spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "inherit"] });
+  t.after(() => child.kill("SIGKILL"));
+  const exited = once(child, "exit");
+  const ready = await Promise.race([once(child.stdout, "data"), exited]);
+  assert.equal(String(ready[0]), "held");
+  await assert.rejects(acquireLock(port, 0), /held by a process that did not answer/);
+  child.kill("SIGKILL");
+  await exited;
+  await (await acquireLock(port, 5000))();
 });
 
 test("commit subjects and the subagent guard", () => {
