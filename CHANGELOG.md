@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a [goated prompts](prompts/goated/README.md) section with Theo's ten codebase agent prompts and four everyday diff prompts.
 - `brief.mjs` reports the first failure's own block, its location and the totals, reads saved and UTF-16 logs, and records each run's inputs. It warns when a command exits 0 but its totals report failures.
 - Add `inputs.mjs` to say whether an earlier run still matches the files, and `command-audit.mjs` to count how agents read files in a checkout.
 - Add context advice for images, helper handoffs and saving state before a compaction.
