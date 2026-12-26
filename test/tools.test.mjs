@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
-import { createServer } from "node:net";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -12,7 +12,7 @@ import { runInNewContext } from "node:vm";
 import { checkSubject } from "../tools/commit-msg.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
 import { commandLine, DEFAULTS } from "../tools/lib.mjs";
-import { acquireLock } from "../tools/lock.mjs";
+import { acquireLock, lockHolder } from "../tools/lock.mjs";
 import { firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
 import { classify } from "../workflow/command-audit.mjs";
@@ -247,6 +247,45 @@ test("port and lock helpers", async () => {
   await assert.rejects(acquireLock(port, 0), new RegExp(`Slot busy .*held by browser tests · pid ${process.pid} · since \\d{4}-`));
   await release();
   await (await acquireLock(port, 0))();
+});
+
+test("the lock is handed over on release", async () => {
+  const port = await freePort();
+  let held = true;
+  let served = 0;
+  const release = await acquireLock(port, 0, "first job");
+  const queue = [1, 2, 3].map(async () => {
+    const next = await acquireLock(port, 10_000);
+    try {
+      assert.equal(held, false);
+      held = true;
+      served++;
+      await new Promise((done) => setTimeout(done, 50));
+    } finally {
+      held = false;
+      await next();
+    }
+  });
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(served, 0);
+  assert.match(await lockHolder(port), /^first job · pid \d+/, "waiters keep connections open, and the owner can still be asked");
+  held = false;
+  await release();
+  await Promise.all(queue);
+  assert.equal(served, 3);
+
+  // An older holder drops every connection, so the waiter has to fall back to polling.
+  let connections = 0;
+  const older = createServer((socket) => {
+    connections++;
+    socket.destroy();
+  });
+  await new Promise((done) => older.listen({ host: "127.0.0.1", port, exclusive: true }, done));
+  const waiter = acquireLock(port, 10_000);
+  await new Promise((done) => setTimeout(done, 600));
+  await new Promise((done) => older.close(done));
+  await (await waiter)();
+  assert.ok(connections > 0 && connections <= 12, `${connections} connections`);
 });
 
 test("several arguments become one shell command with their spaces kept", () => {

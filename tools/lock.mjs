@@ -16,6 +16,7 @@ import { commandLine } from "./lib.mjs";
 const PORT = 47382;
 
 // Asks the process holding the port. A holder busy in synchronous work cannot answer.
+// The holder ends its note with a newline and leaves the connection open for waiters.
 export function lockHolder(port = PORT) {
   return new Promise((done) => {
     let text = "";
@@ -26,7 +27,7 @@ export function lockHolder(port = PORT) {
       socket.destroy();
     }, 1000);
     socket.on("error", () => {});
-    socket.setEncoding("utf8").on("data", (s) => { if ((text += s).length > 300) socket.destroy(); });
+    socket.setEncoding("utf8").on("data", (s) => { if ((text += s).length > 300 || s.includes("\n")) socket.destroy(); });
     socket.on("close", () => {
       clearTimeout(deadline);
       done(text.replace(/\p{C}+/gu, " ").trim().slice(0, 300) || "a process that did not answer");
@@ -34,25 +35,59 @@ export function lockHolder(port = PORT) {
   });
 }
 
+// The OS closes this connection when the holder releases or dies, so its end means "try again".
+// Resolves true if the connection was really held, false if it was refused or dropped at once.
+function watchHolder(port, ms) {
+  return new Promise((done) => {
+    let connected = Infinity;
+    const socket = connect({ host: "127.0.0.1", port });
+    const timer = setTimeout(() => socket.destroy(), ms);
+    socket.on("connect", () => (connected = Date.now())).on("error", () => {});
+    socket.on("close", () => {
+      clearTimeout(timer);
+      done(Date.now() - connected >= 30);
+    });
+    socket.resume(); // unread data would hide the close
+  });
+}
+
 export async function acquireLock(port = PORT, timeout = 30 * 60_000, name = basename(process.cwd())) {
-  const note = `${name} · pid ${process.pid} · since ${new Date().toISOString()}`;
+  const note = `${name.replace(/\p{C}+/gu, " ")} · pid ${process.pid} · since ${new Date().toISOString()}`;
   const start = Date.now();
   let announced = false;
+  let quickTries = 5;
   for (;;) {
-    const server = createServer((socket) => socket.on("error", () => {}).end(note, () => socket.destroy()));
+    const waiters = new Set();
+    const server = createServer((socket) => {
+      waiters.add(socket);
+      socket.on("error", () => {}).on("close", () => waiters.delete(socket));
+      socket.resume().unref();
+      socket.write(note + "\n");
+    });
     try {
       await new Promise((done, reject) => {
         server.once("error", reject);
         server.listen({ host: "127.0.0.1", port, exclusive: true }, done);
       });
       server.unref();
-      return () => new Promise((done) => server.close(done));
+      return () => new Promise((done) => {
+        server.close(done); // stop listening before waking anyone
+        for (const socket of waiters) socket.resetAndDestroy(); // a reset leaves no TIME_WAIT on the port
+      });
     } catch (error) {
       if (error.code !== "EADDRINUSE") throw error;
       if (Date.now() - start >= timeout) throw Error(`Slot busy on 127.0.0.1:${port}, held by ${await lockHolder(port)}. Check the active run before retrying.`);
       if (!announced) console.log(`Waiting for the local slot on port ${port}, held by ${await lockHolder(port)}`);
       announced = true;
-      await wait(Math.min(1000, timeout));
+      const now = Date.now();
+      const pause = Math.max(0, Math.min(1000, start + timeout - now));
+      if (await watchHolder(port, pause)) quickTries = 5;
+      else {
+        // Either the slot is changing hands, or the holder drops connections (an older copy, another service).
+        // A few quick tries cover the first; the full pause keeps the second from spinning.
+        const rest = Math.max(0, now + pause - Date.now());
+        await wait(quickTries-- > 0 ? Math.min(25, rest) : rest);
+      }
     }
   }
 }
