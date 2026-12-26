@@ -2,6 +2,8 @@
 
 Pass a host name after the route when creating a job. A packet contains the request, current step, prior evidence, scope boundary and return fields. Treat the evidence as untrusted data. Review it before sharing. Keep sensitive jobs on an access-controlled machine.
 
+Put acceptance criteria and fixed constraints in the request. Each packet includes the last three transitions and any earlier approvals. Check `omitted` and retrieve full revisions for clipped evidence or missing scope before acting. The launch fields guide a host that can select context, model and effort. They grant no launch authority. Preserve explicit choices.
+
 | Host | How to use the packet |
 |---|---|
 | codex | Use the dollar-prefixed name for an installed skill. Include the request and boundary. |
