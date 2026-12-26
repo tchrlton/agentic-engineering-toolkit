@@ -8,16 +8,60 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as zlib from "node:zlib";
 
-// `page` is a Playwright page. `expected` optionally maps a frame name to the [x, y, w, h] region
+// Only handle plain, non-interlaced 8-bit RGB(A) PNGs here. Leave other formats,
+// metadata, large canvases and damaged input to the browser as usual.
+function intactPngPixels(png) {
+  if (!zlib.crc32 || png.length < 33 || !png.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return null;
+  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+  if (!width || !height || width > 8192 || height > 8192 || width * height > 16 * 1024 * 1024) return null;
+  if (png.readUInt32BE(8) !== 13 || png.toString("latin1", 12, 16) !== "IHDR") return null;
+  if (png[24] !== 8 || ![2, 6].includes(png[25]) || png[26] || png[27] || png[28]) return null;
+  const data = [];
+  for (let at = 8; at + 12 <= png.length; ) {
+    const end = at + 12 + png.readUInt32BE(at);
+    if (end > png.length || zlib.crc32(png.subarray(at + 4, end - 4)) !== png.readUInt32BE(end - 4)) return null;
+    const type = png.toString("latin1", at + 4, at + 8);
+    if (type === "IEND" && end === png.length && end === at + 12 && data.length) {
+      // CRCs alone cannot tell us whether the compressed scanlines are readable.
+      const stride = width * (png[25] === 6 ? 4 : 3) + 1;
+      try {
+        const rows = zlib.inflateSync(Buffer.concat(data), { maxOutputLength: stride * height });
+        if (rows.length !== stride * height) return null;
+        for (let i = 0; i < rows.length; i += stride) if (rows[i] > 4) return null;
+        return width * height;
+      } catch {
+        return null;
+      }
+    }
+    if (at !== 8) {
+      if (type !== "IDAT") return null;
+      data.push(png.subarray(at + 8, end - 4));
+    }
+    at = end;
+  }
+  return null;
+}
+
+// `page` is a Playwright page, or a function returning one that is called only when a frame needs the browser.
+// `expected` optionally maps a frame name to the [x, y, w, h] region
 // allowed to change; pixels outside it are counted and a before/after/difference crop is returned.
 export async function compareFrames(page, previous, frames, expected) {
   const stats = Object.create(null);
   const maps = Object.create(null);
   const crops = Object.create(null);
+  let ready;
   for (const [name, png] of Object.entries(frames)) {
-    const before = readFileSync(previous + "/" + name + ".png", "base64");
-    const { counts, map, crop } = await page.evaluate(
+    const before = readFileSync(previous + "/" + name + ".png");
+    const pixels = before.equals(png) ? intactPngPixels(png) : null;
+    if (pixels) {
+      // Same keys and order as the browser path reports for identical images.
+      stats[name] = { pixels, changed: 0, over4: 0, max: 0, ...(expected && { outside: 0 }) };
+      continue;
+    }
+    ready ??= typeof page === "function" ? await page() : page;
+    const { counts, map, crop } = await ready.evaluate(
       async ([left, right, region, detail]) => {
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -92,7 +136,7 @@ export async function compareFrames(page, previous, frames, expected) {
         ctx.putImageData(diff, w * 2, 0);
         return { counts, map, crop: canvas.toDataURL().split(",")[1] };
       },
-      [before, png.toString("base64"), expected?.[name], !!expected],
+      [before.toString("base64"), png.toString("base64"), expected?.[name], !!expected],
     );
     stats[name] = counts;
     if (crop) crops[name] = Buffer.from(crop, "base64");
@@ -121,16 +165,19 @@ async function main([before, after, out, ...extra]) {
   const names = pngs(after);
   if (!names.length || JSON.stringify(names) !== JSON.stringify(pngs(before))) throw Error("Both folders need the same PNG file names.");
   const frames = Object.fromEntries(names.map((name) => [name, readFileSync(join(after, name + ".png"))]));
-  const browser = await loadPlaywright().launch();
+  let browser;
   try {
-    const { stats, maps } = await compareFrames(await browser.newPage(), before, frames);
+    const { stats, maps } = await compareFrames(async () => {
+      browser = await loadPlaywright().launch();
+      return browser.newPage();
+    }, before, frames);
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, "stats.json"), JSON.stringify(stats, null, 2) + "\n");
     for (const [name, png] of Object.entries(maps)) writeFileSync(join(out, name + ".png"), png);
     console.table(stats);
     return Object.keys(maps).length ? 1 : 0;
   } finally {
-    await browser.close();
+    await browser?.close();
   }
 }
 

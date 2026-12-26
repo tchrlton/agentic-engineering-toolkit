@@ -9,6 +9,7 @@ import { after, test } from "node:test";
 import { install, plan } from "../bin/toolkit.mjs";
 import { compareFrames } from "../tools/compare-frames.mjs";
 import { runInNewContext } from "node:vm";
+import * as zlib from "node:zlib";
 import { checkSubject } from "../tools/commit-msg.mjs";
 import { compare, snapshot } from "../tools/inputs.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
@@ -531,4 +532,60 @@ test("frame comparisons count alpha-only changes with a simulated canvas", async
   const {stats} = await compareFrames(page, dir, {a:Buffer.from([0])});
   assert.equal(stats.a.changed, 1);
   assert.equal(stats.a.max, 255);
+});
+
+function tinyPng(width = 3, height = 2, compressed) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(body));
+    return Buffer.concat([head, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width * 4 + 1) * height);
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", ihdr), chunk("IDAT", compressed ?? zlib.deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("identical intact frames skip the browser and keep the stats shape", async () => {
+  const dir = temp();
+  const png = tinyPng();
+  writeFileSync(join(dir, "a.png"), png);
+  const page = { evaluate() { throw Error("browser used"); } };
+  const plain = await compareFrames(page, dir, { a: png });
+  assert.deepEqual(Object.entries(plain.stats.a), [["pixels", 6], ["changed", 0], ["over4", 0], ["max", 0]]);
+  assert.equal(Object.keys(plain.maps).length, 0);
+  const detailed = await compareFrames(() => assert.fail("launched"), dir, { a: png }, { a: [0, 0, 1, 1] });
+  assert.deepEqual(Object.keys(detailed.stats.a), ["pixels", "changed", "over4", "max", "outside"]);
+});
+
+test("identical but damaged frames still go to the browser", async () => {
+  const good = tinyPng();
+  const badCrc = Buffer.from(good);
+  badCrc[badCrc.length - 1] ^= 1;
+  const invalidFilter = Buffer.alloc(26, 10);
+  for (const bytes of [tinyPng(3, 2, Buffer.from("bad")), tinyPng(3, 2, zlib.deflateSync(invalidFilter)),
+    tinyPng(3, 2, zlib.deflateSync(Buffer.alloc(27))), good.subarray(0, good.length - 5), badCrc, Buffer.concat([good, Buffer.from([0])]), Buffer.from("not a png at all, just text bytes")]) {
+    const dir = temp();
+    writeFileSync(join(dir, "a.png"), bytes);
+    let used = 0;
+    const page = { evaluate() { used++; return { counts: { pixels: 1, changed: 0, over4: 0, max: 0 } }; } };
+    await compareFrames(page, dir, { a: bytes });
+    assert.equal(used, 1);
+  }
+});
+
+test("frame CLI on identical folders exits 0 without Playwright", () => {
+  const dir = temp();
+  for (const side of ["before", "after"]) {
+    mkdirSync(join(dir, side));
+    writeFileSync(join(dir, side, "a.png"), tinyPng());
+  }
+  const run = spawnSync(process.execPath, [resolve("tools/compare-frames.mjs"), "before", "after", "out"], { cwd: dir, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(readFileSync(join(dir, "out/stats.json"), "utf8")).a.pixels, 6);
 });
