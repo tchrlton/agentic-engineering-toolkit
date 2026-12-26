@@ -48,3 +48,4 @@
 | 2026-12-25 | Probe a recorded server PID before looking up its command line | A missing process needs no shell or repository lookup. Live or uncertain probes still require the usual worktree check. |
 | 2026-12-25 | Reuse one checkout snapshot per recent-run listing | Repeated runs share file hashes and commit differences. A previously clean file in a commit diff needs only a directory check, while previously dirty files still need content comparison. |
 | 2026-12-25 | Skip browser startup only for identical, validated RGB or RGBA frames | Checking chunk checksums, bounded inflation and row filters keeps damaged or unfamiliar PNGs on the normal decoder path. |
+| 2026-12-25 | Read local transcript records at newline byte boundaries | A small initial read lets unrelated files close early. Decoding each complete record preserves Unicode separators inside strings and keeps JSON validation. |

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import { install, plan } from "../bin/toolkit.mjs";
 import { compareFrames } from "../tools/compare-frames.mjs";
 import { runInNewContext } from "node:vm";
@@ -18,6 +19,7 @@ import { acquireLock, lockHolder } from "../tools/lock.mjs";
 import { commandLineOf, firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
 import { classify } from "../workflow/command-audit.mjs";
+import { transcriptLines } from "../workflow/transcript-lines.mjs";
 import { verdict } from "../roles/hooks/subagent-guard.mjs";
 
 const made = [];
@@ -448,6 +450,75 @@ test("usage reports read synthetic sessions only and reject missing counters and
   writeFileSync(file, "private-marker");
   const invalid = run();
   assert.notEqual(invalid.status, 0);
+  assert.doesNotMatch(invalid.stderr, /private-marker/);
+});
+
+test("the transcript reader splits on newlines only, across reads, and closes its file", () => {
+  const file = join(temp(), "lines.jsonl");
+  const read = (text) => {
+    writeFileSync(file, text);
+    return Array.from(transcriptLines(file), String);
+  };
+  assert.throws(() => [...transcriptLines(file)], { code: "ENOENT" });
+  for (const lines of [[], ["a"], ["a\n", "b"], ["a\r\n", "\r\n", "b\r\n"], ["a\rb\u2028c\u2029d\n"],
+    ["a\n", "x".repeat(5 << 20) + "\n", "b\n", "y".repeat(3 << 20)],
+    ["x".repeat((64 << 10) - 1) + "\n", "b"], // The newline is the last byte of the first read.
+    ["x".repeat((64 << 10) - 2) + "\u{1F4C1}\n", "b\n"]]) // The first read ends inside a character.
+    assert.ok(isDeepStrictEqual(read(lines.join("")), lines), lines.length + " lines"); // A diff would print megabytes.
+
+  const next = () => { const fd = openSync(file, "r"); closeSync(fd); return fd; };
+  const free = next();
+  for (const line of transcriptLines(file)) { assert.ok(line.length); assert.notEqual(next(), free); break; }
+  assert.equal(next(), free); // The lowest free descriptor is reused, so nothing stayed open.
+});
+
+test("installed usage and audit scripts read long, live and unrelated transcripts", () => {
+  const target = temp(), cwd = realpathSync.native(temp());
+  install(target, plan({ target, names: ["workflow"], clients: ["codex"], home: true }));
+  execFileSync("git", ["init", "-q", cwd]);
+  const dir = join(target, "sessions/2026/01/01");
+  mkdirSync(dir, { recursive: true });
+  const id = "00000000-0000-0000-0000-000000000001";
+  const timestamp = new Date().toISOString();
+  const row = (type, payload) => JSON.stringify({ timestamp, type, payload }) + "\n";
+  const image = row("response_item", { type: "function_call_output", output: [{ type: "input_image", image_url: "A".repeat(2 << 20) }] });
+  const body = row("event_msg", { type: "task_started" }) + image +
+    row("response_item", { type: "function_call_output", output: "a\u2028b \"CommandExecution\"" }) +
+    row("event_msg", { type: "item_completed", item: { id: "1", type: "CommandExecution", command: "cat a\u2028", aggregated_output: "x\u2028y" } }) +
+    row("token_usage_record", { usage: { input_tokens: 12, cached_input_tokens: 4, output_tokens: 1 } }) +
+    row("event_msg", { type: "task_complete" });
+  const child = (parent) => row("session_meta", { cwd, agent_path: "/root/worker", source: { subagent: { thread_spawn: { parent_thread_id: parent } } } });
+  const save = (name, text) => writeFileSync(join(dir, "rollout-" + name + ".jsonl"), text);
+  const run = (script, ...args) => spawnSync(process.execPath, [join(target, ".agent-workflow", script), "--json", ...args],
+    { cwd, encoding: "utf8", env: { ...process.env, CODEX_HOME: target, CLAUDE_CONFIG_DIR: target, CODEX_THREAD_ID: id } });
+  const audit = () => {
+    const report = run("command-audit.mjs");
+    assert.equal(report.status, 0, report.stderr);
+    const { files, unreadable, smallRead } = JSON.parse(report.stdout).codex;
+    return [files, unreadable, smallRead];
+  };
+  const main = row("session_meta", { cwd, id }) + body;
+  save(id, main);
+  save("a", "\r\n" + child(id) + body);
+  save("b", child("unrelated") + body);
+  save("c", row("session_meta", { cwd: target }) + "{private-marker\n");
+  assert.deepEqual(audit(), [3, 0, { calls: 3, chars: 9 }]);
+
+  save(id, main.replace('"CommandExecution"', '"Command\\u0045xecution"') + '{broken}\n');
+  assert.deepEqual(audit(), [3, 1, { calls: 3, chars: 9 }]);
+
+  // A live session is still writing its last line, which may stop at a nested brace.
+  for (const partial of ['{"private-marker', '{"private-marker":{}']) {
+    save(id, main + partial);
+    const usage = run("session-usage.mjs", "--current");
+    assert.equal(usage.status, 0, usage.stderr);
+    assert.deepEqual(JSON.parse(usage.stdout).map((r) => [r.agent, r.uncached, r.images, r.toolChars]), [["main", 8, 1, 22], ["worker", 8, 1, 22]]);
+    assert.deepEqual(audit(), [3, 1, { calls: 3, chars: 9 }]);
+  }
+  save(id, main + '{"private-marker"\n');
+  const invalid = run("session-usage.mjs", "--current");
+  assert.notEqual(invalid.status, 0);
+  assert.match(invalid.stderr, /Malformed local usage record/);
   assert.doesNotMatch(invalid.stderr, /private-marker/);
 });
 
