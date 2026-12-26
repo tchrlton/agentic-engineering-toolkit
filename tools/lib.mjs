@@ -6,6 +6,15 @@ import { join } from "node:path";
 export const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trimEnd();
 export const root = () => git("rev-parse", "--show-toplevel");
 
+// One argument is a shell command line. Several are quoted so their spaces survive.
+export function commandLine(args) {
+  const quote = (s) => {
+    if (/^[\w@%+=:,./\\-]+$/.test(s)) return s;
+    return process.platform === "win32" ? `"${s.replaceAll('"', '\\"')}"` : `'${s.replaceAll("'", "'\\''")}'`;
+  };
+  return args.length === 1 ? args[0] : args.map(quote).join(" ");
+}
+
 export const DEFAULTS = {
   base: "main",
   // Runs before every PR unless only documentation changed.

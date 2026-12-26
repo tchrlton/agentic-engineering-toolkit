@@ -5,11 +5,11 @@
 //   node command-audit.mjs --hours=48 --json
 //   node command-audit.mjs --helper="pnpm verify"   also count your own wrapper as a helper
 import { execFileSync } from "node:child_process";
-import { createReadStream, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
-import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
+import { transcriptLines } from "./transcript-lines.mjs";
 
 export const LARGE = 8000;
 export const KINDS = ["helper", "bounded", "mixed", "largeRead", "smallRead", "other"];
@@ -42,12 +42,11 @@ const size = (content) =>
 const list = (dir) => (statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? readdirSync(dir, { recursive: true, withFileTypes: true }) : [])
   .filter((e) => e.isFile() && e.name.endsWith(".jsonl")).map((e) => join(e.parentPath, e.name));
 
-async function records(file, sum, visit) {
-  const stream = createReadStream(file, { encoding: "utf8" });
-  const reader = createInterface({ input: stream, crlfDelay: Infinity });
+function records(file, sum, visit) {
   let broken = false;
   try {
-    for await (const line of reader) {
+    for (const bytes of transcriptLines(file)) {
+      const line = bytes.toString();
       if (!line.trim()) continue;
       let record;
       try {
@@ -61,8 +60,6 @@ async function records(file, sum, visit) {
     sum.files++;
   } finally {
     if (broken) sum.unreadable++;
-    reader.close();
-    stream.destroy();
   }
 }
 
@@ -74,7 +71,7 @@ export async function audit({ provider, home, folders, since, helpers = [] }) {
       if (statSync(file).mtimeMs < since) continue;
       const seen = new Set();
       let known = false;
-      await records(file, sum, ({ type, timestamp, payload: p }) => {
+      records(file, sum, ({ type, timestamp, payload: p }) => {
         if (!known) {
           if (type !== "session_meta" || !p?.cwd || !here(p.cwd)) return false;
           known = true;
@@ -91,7 +88,7 @@ export async function audit({ provider, home, folders, since, helpers = [] }) {
     for (const file of list(join(home, "projects", dir.replace(/[^a-zA-Z0-9]/g, "-")))) {
       if (statSync(file).mtimeMs < since) continue;
       const calls = new Map();
-      await records(file, sum, ({ timestamp, message }) => {
+      records(file, sum, ({ timestamp, message }) => {
         for (const part of Array.isArray(message?.content) ? message.content : []) {
           if (part.type === "tool_use") calls.set(part.id, part);
           const call = part.type === "tool_result" && calls.get(part.tool_use_id);

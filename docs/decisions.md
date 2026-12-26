@@ -2,11 +2,18 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Let scheduled research fast-forward a clean main before it starts | A run stopped without a report because one merge had left the checkout behind. Fast-forwarding cannot discard work, and any other state still blocks publishing. |
+| 2026-12-25 | Default to direct execution, moderate effort and compact launch packets with the latest evidence and approvals | A new pass can reuse acceptance criteria without replaying every failure. Hosts retain control of model availability and context. |
+| 2026-12-25 | Share two cooperative foreground slots and a manual quota stop independently of build locks | Owners, helpers and trials can compete for the same allowance even when they use different projects. |
+| 2026-12-25 | Limit live matrices to ten attempts unless explicitly expanded and checkpoint grades before resuming | Partial matrices violate scoring assumptions. Counting reservations before launch keeps failed work in the budget without estimating provider quota from tokens. |
+| 2026-12-25 | Let the process holding the machine slot say who it is, over the port it already holds | Agents wrote their own folder locks to see the owner. A folder outlives a killed job, so those needed a staleness rule. The port is released by the system and cannot disagree with its holder. |
 | 2026-12-25 | Keep other people's prompts word for word in `prompts/goated/`, credited and outside the MIT license | The exact wording is what makes them worth saving. This is an exception to linking instead of copying. |
 | 2026-12-25 | Run a registered experiment for each proposal and call it supported only when it beats the baseline | Passing baseline checks said nothing about the proposal. Experiments are reviewed code on main, looked up by key, so issue text never runs. |
 | 2026-12-25 | Require an owner approval that a later edit cancels before any build | The label alone could be stale or set by someone else. An agent using the owner's login can still set it, so the agent brief forbids that. |
 | 2026-12-25 | Keep labels as the source of truth and mirror them to one Project with a local sync | The workflow token cannot write to a user's Project, and storing a personal token in the repository would add risk for a view. |
 | 2026-12-25 | Let other repositories call the research workflow at a pinned commit | A second toolkit gets the same gates without a copy that drifts. |
+| 2026-12-25 | Extend the existing evaluator with synthetic live cases | Disposable projects reproduce failures under installed rules without publishing session history. Score collected traces alongside independent fixture checks. |
+| 2026-12-25 | Run eval trials in parallel on request and preserve input order | Waiting on live sessions can dominate a run. Serial collection remains the default for resource measurements. |
 | 2026-12-24 | Separate public research intake, fixture checks and adoption | A source can justify a comparison. Only a maintainer can authorize implementation. The reporting job has issue access and never checks out code. |
 | 2026-12-24 | Improve the named `brief.mjs` wrapper and bundle no output filter | A caller can see what ran and open the full log. In one trial a filter reported failure for passing checks. The guide teaches how to test one instead. |
 | 2026-12-24 | Keep rejected tools on one dated page with what would change the decision | A popular tool gets suggested again. The reason should be findable without repeating the trial, and should not read as a permanent verdict. |
@@ -37,4 +44,9 @@
 | 2026-12-23 | Keep Node entry points, compile typed workflow and packet contracts, and isolate case resampling in optional Rust/Wasm | Avoid mandatory build tools for users. Check generated output and compare performance and numerical parity on the same inputs. |
 | 2026-12-24 | Compile the same Rust calculation for a native process and WebAssembly | Users can choose an execution boundary without duplicating the algorithm or making the default installation require Rust |
 | 2026-12-24 | Track research by technique in one dated register | The CLI and offline guide share sources and review dates. Validation applies only to the recorded claim and requires a reproducible check and limits. |
+| 2026-12-25 | Wake lock waiters when the loopback connection closes | Rebinding still decides ownership. Bounded retries handle older holders and other listeners without a busy loop. |
+| 2026-12-25 | Probe a recorded server PID before looking up its command line | A missing process needs no shell or repository lookup. Live or uncertain probes still require the usual worktree check. |
+| 2026-12-25 | Reuse one checkout snapshot per recent-run listing | Repeated runs share file hashes and commit differences. A previously clean file in a commit diff needs only a directory check, while previously dirty files still need content comparison. |
+| 2026-12-25 | Skip browser startup only for identical, validated RGB or RGBA frames | Checking chunk checksums, bounded inflation and row filters keeps damaged or unfamiliar PNGs on the normal decoder path. |
+| 2026-12-25 | Read local transcript records at newline byte boundaries | A small initial read lets unrelated files close early. Decoding each complete record preserves Unicode separators inside strings and keeps JSON validation. |
 | 2026-12-25 | Index guide chapters on first search | Reusing normalized text and heading links avoids repeated DOM scans and keeps indexing off the startup path. Refresh affected chapters after route selection or path label changes. |
