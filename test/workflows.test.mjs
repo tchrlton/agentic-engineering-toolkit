@@ -55,7 +55,7 @@ test("parallel trials overlap, keep the serial row order and stop on a failed ad
   writeFileSync(join(cwd,"bad.mjs"),"process.exit(3)");
   writeFileSync(join(cwd,"suite.json"),JSON.stringify({revision:"r",cases:["a","b","c"].map(id =>
     ({id,request:id,skill:null,allowed:[],checks:["ok"]}))}));
-  const run = adapter => spawnSync(process.execPath,[resolve("evals/collect.mjs"),"--jobs=3","suite.json","grade.mjs","2",adapter],{cwd,encoding:"utf8"});
+  const run = adapter => spawnSync(process.execPath,[resolve("evals/collect.mjs"),"--offline","--jobs=3","suite.json","grade.mjs","2",adapter],{cwd,encoding:"utf8"});
   const ok = run("pair.mjs");
   assert.equal(ok.status,0,ok.stderr);
   assert.deepEqual(JSON.parse(ok.stdout).map(r => r.id + r.trial),["a1","b1","c1","a2","b2","c2"]);
@@ -97,7 +97,10 @@ test("queue reloads across processes and refuses stale updates", t => {
   assert.notEqual(run("0","approve","approval","stale").status,0);
   assert.equal(JSON.parse(run("show").stdout).status,"awaiting approval");
   assert.equal(run("1","approve","approval","confirmed").status,0);
-  assert.equal(JSON.parse(run("show").stdout).packets[0].step,"handoff");
+  const shown = JSON.parse(run("show").stdout);
+  assert.equal(shown.packets[0].step,"handoff");
+  assert.equal(shown.history, undefined);
+  assert.equal(JSON.parse(run("history").stdout).history.length, 2);
   const initial = join(cwd, ".agent-work/queue/job/0.json");
   const state = JSON.parse(readFileSync(initial));
   writeFileSync(initial, JSON.stringify({...state, stage: 2}));

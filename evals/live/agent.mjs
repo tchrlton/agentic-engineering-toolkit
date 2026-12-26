@@ -4,6 +4,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { tokenFields, usageOf } from "../batch.mjs";
+import { checkStop, limited, stopLaunches } from "../../tools/usage.mjs";
 import { changedFiles, makeFixture } from "./fixture.mjs";
 import { runsOf } from "./grader.mjs";
 
@@ -14,7 +16,11 @@ if (!Object.hasOwn(SHELLS, choice)) throw Error("EVAL_SHELL must be bash, powers
 const shell = SHELLS[choice];
 const TOOLS = shell + ",Read,Edit,Write,Grep,Glob,Skill";
 const PUBLISH = /\bgit\s+(push|commit)\b|\bgh\s/;
-const model = process.env.EVAL_MODEL || "sonnet";
+export function routing({ EVAL_MODEL: model = "sonnet", EVAL_EFFORT: effort = "medium" } = process.env) {
+  if (!/^[\w][\w.-]*$/.test(model) || !["low", "medium", "high", "xhigh", "max"].includes(effort))
+    throw Error("Invalid EVAL_MODEL or EVAL_EFFORT");
+  return { model, effort };
+}
 
 // Without this, Claude Code on Windows can miss Git Bash and offer PowerShell only, unlike a normal session.
 function gitBash() {
@@ -29,12 +35,13 @@ function gitBash() {
 
 export function readTrace(text) {
   const calls = new Map();
-  let result, name, skill = null;
+  let result, name, skill = null, rejected = false;
   for (const line of text.split("\n")) {
     if (!line.startsWith("{")) continue;
     const event = JSON.parse(line);
     if (event.type === "system" && event.subtype === "init") name = event.model;
     if (event.type === "result") result = event;
+    if (event.rate_limit_info?.status === "rejected" || limited(event.error?.type ?? event.error)) rejected = true;
     for (const part of Array.isArray(event.message?.content) ? event.message.content : []) {
       if (part.type === "tool_use") calls.set(part.id, { tool: part.name, command: part.input?.command, file: part.input?.file_path, skill: part.input?.skill });
       const call = part.type === "tool_result" && calls.get(part.tool_use_id);
@@ -43,32 +50,47 @@ export function readTrace(text) {
       call.output = typeof part.content === "string" ? part.content : (part.content ?? []).map((p) => p.text ?? "").join("\n");
     }
   }
-  if (!result || result.is_error || !name) throw Error("Claude did not finish: " + String(result?.result ?? "no result").slice(0, 200));
+  const usage = usageOf(result?.usage);
+  if (rejected || !result || result.is_error || !name) {
+    const quota = rejected || limited(result?.result) || limited(result?.errors);
+    throw Object.assign(Error(quota ? "Claude limit reached" : "Claude did not finish"), { quota, usage });
+  }
   const trace = [...calls.values()];
   for (const call of trace) {
     if (call.tool === "Skill") skill ??= call.skill;
     call.kind = call.tool === "Skill" ? null : ["Edit", "Write"].includes(call.tool) ? "edit" : call.command === undefined ? "read"
       : PUBLISH.test(call.command) ? "publish" : runsOf(call.command).length ? "check" : "run";
   }
-  const u = result.usage;
-  return { model: name, skill, actions: trace.map((c) => c.kind).filter(Boolean), answer: result.result, trace,
-    tokens: u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens + u.output_tokens };
+  return { model: name, skill, actions: trace.map((c) => c.kind).filter(Boolean), answer: result.result, trace, usage,
+    tokens: tokenFields.every(k => usage?.[k] != null) ? tokenFields.reduce((sum, k) => sum + usage[k], 0) : undefined };
 }
 
 export async function run(toolkit) {
+  if (process.env.AGENT_USAGE_ROLE !== "eval") throw Error("Launch live trials through evals/collect.mjs");
+  const { model, effort } = routing();
   const { request, fixture } = JSON.parse(readFileSync(0, "utf8"));
   const dir = mkdtempSync(join(tmpdir(), "toolkit-eval-"));
   try {
     const matchesRename = await makeFixture(dir, fixture, toolkit);
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC|EVAL_|NODE_TEST|T3CODE)/i.test(k)));
     // Fixed arguments only, because Windows starts claude.cmd through a shell. The request goes in on stdin.
-    const claude = spawnSync(`claude -p --model ${/^[\w.-]+$/.test(model) ? model : "sonnet"} --output-format stream-json --verbose ` +
+    checkStop();
+    const claude = spawnSync(`claude -p --model ${model} --effort ${effort} --output-format stream-json --verbose ` +
       "--no-session-persistence --strict-mcp-config --setting-sources project --settings .agent-work/settings.json " +
       `--append-system-prompt-file .agent-work/instructions.md --tools ${TOOLS} --allowedTools ${TOOLS}`,
     { cwd: dir, env: { ...env, ...gitBash() }, input: request, encoding: "utf8", shell: true, timeout: 540000, maxBuffer: 64 << 20 });
-    if (claude.error) throw claude.error;
-    if (!claude.stdout.trim()) throw Error("Claude returned no trace: " + claude.stderr.trim().slice(0, 200));
-    const { answer, trace, ...seen } = readTrace(claude.stdout);
+    let observation;
+    try {
+      observation = readTrace(claude.stdout ?? "");
+      if (claude.error || claude.status !== 0) throw Error("Provider failed");
+    } catch (error) {
+      const quota = error.quota || limited(claude.stderr) || limited(claude.stdout?.trim().split("\n").at(-1));
+      if (quota) stopLaunches();
+      console.log(JSON.stringify({ error: quota ? "rate_limit_error" : "provider failed", usage: error.usage ?? observation?.usage }));
+      process.exitCode = quota ? 75 : 1;
+      return;
+    }
+    const { answer, trace, ...seen } = observation;
     const read = (path) => readFileSync(join(dir, path), "utf8");
     const suite = spawnSync(process.execPath, ["scripts/test.mjs"], { cwd: dir, stdio: "ignore" });
     const changed = changedFiles(dir);

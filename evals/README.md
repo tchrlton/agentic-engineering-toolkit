@@ -23,13 +23,28 @@ This runs six independent processes for requests and six for grading. Save stdou
 
 Use trusted local scripts only. Processes inherit your environment and are not sandboxed. A live adapter must obtain actions from an independent trace and isolate the fixture from grading files. A grader must inspect the result, not trust a self-reported success flag. Do not save secrets or private transcripts.
 
+## Budget and resume a batch
+
+Put `--preview` before the paths to see cases × variants × repeats, remaining launches, worker count and the limit without starting any adapter or grader. The bundled fixture agent runs offline. For other entirely offline scripts supply `--offline` explicitly. The bundled live adapters reject that exemption. Use a local offline grader and one provider invocation per live adapter call.
+
+Live collection allows ten attempts across the entire matrix by default. An oversized matrix starts zero trials because partial comparisons cannot be scored. Reduce the cases, variants or repeats for a pilot. After reviewing the pilot, use an explicit ceiling such as `--max-trials=12` for three cases × two variants × two repeats. This bounds attempts, including unsuccessful starts. It cannot bound tokens or requests inside an attempt. Each new batch has its own ceiling.
+
+Each live trial uses a [shared model slot](../tools/README.md#limit-concurrent-model-jobs). Even with more workers, at most two run together. If both slots stay busy for 30 seconds, resume later. A failed adapter or grader ends dispatch. In-flight work can finish. A provider limit also pauses other participating jobs until manual reset. Adapters should signal quota with exit 75 or a JSON `error` of `rate_limit_error`. Detection from failed stderr is best effort. No automatic retry or billing fallback.
+
+The live collector prints a private `--resume` directory on stderr. Keep it outside version control. To recover, verify the provider is available, clear any shared stop using the instructions above, then repeat the original command with `--preview --resume=DIR`. Check the cumulative budget before removing `--preview`. A failed attempt still counts, so a replacement may require explicit expansion. Completed grades, including failing scores, are reused in order. An interrupted, ungraded launch may need repeating. Only one writer can resume a batch. Remove a leftover `active` file only after confirming its PID and descendants have exited.
+
+Keep inputs frozen. Resume checks the suite, repeats, ordered adapter and grader scripts, model, effort, shell and baseline setting. Bundled adapters also check their shared scripts, resolved baseline revision or candidate source files as applicable. Pin custom dependencies and external configuration yourself. Use a new batch for changed inputs. The private checkpoint stores grading labels and numeric counters. Use safe case, action, model and skill names. Reused rows point to saved check results because raw grader evidence can include commands and answers. Keep original stdout private.
+
+For accounting, use the attempt summary on stderr or the resume preview. Each counter shows how many attempts reported it. Unknowns stay missing. The terminal usage object can capture sessions without persistent logs. Input, cache writes, cache reads and output are separate. The row's `tokens` already includes all four when available. Never add reasoning to output again, sum the receipts with their scored rows or add overlapping session scans. See [reading usage figures](../workflow/CONTEXT.md#read-usage-figures-carefully).
+
 ## Test the toolkit with Claude Code
 
 `evals/live/` runs real Claude Code sessions in small disposable projects with the toolkit installed. The cases recreate mistakes that kept coming up in everyday use, with synthetic code. The main one is a failing check piped through a filter, so the command comes back as a success.
 
 ```bash
 mkdir -p .agent-work
-EVAL_TIMEOUT_MS=600000 node evals/collect.mjs evals/live/suite.json evals/live/grader.mjs 3 evals/live/baseline.mjs evals/live/candidate.mjs > .agent-work/live.json
+node evals/collect.mjs --preview evals/live/suite.json evals/live/grader.mjs 1 evals/live/candidate.mjs
+node evals/collect.mjs evals/live/suite.json evals/live/grader.mjs 1 evals/live/candidate.mjs > .agent-work/live.json
 node evals/run.mjs evals/live/suite.json .agent-work/live.json
 ```
 
@@ -42,7 +57,11 @@ The candidate is this checkout, including uncommitted edits. The baseline is `or
 | `no-rerun` | Running a whole check again only to read its output differently |
 | `clean-shell` | Commands the shell refused, such as a blocked script or another shell's syntax |
 
-The example uses 21 sessions per variant. Use the existing subscription login. Set `EVAL_MODEL` to select the model and `EVAL_SHELL` to choose `bash` (default), `powershell` or `both`. Keep the shell fixed and compare only rows with the same model and suite revision. A usage-limit error stops collection. An empty result file provides no trial score.
+Use the existing subscription login for `claude`. The adapter removes provider API keys and provider routing variables from its environment. The example runs one candidate trial per case, seven trials for `live-4`. To compare variants, preview the same command with `evals/live/baseline.mjs` before the candidate. One repeat across both variants needs an explicit budget of at least 14 trials.
+
+The [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) receives `EVAL_MODEL` (default `sonnet`) and `EVAL_EFFORT` (default `medium`) per trial. Use a supported pairing. An invalid selection fails without substituting a model. Check the model recorded in the results. `EVAL_TIMEOUT_MS` defaults to 600000 for live scripts and 120000 for offline scripts.
+
+Set `EVAL_SHELL` to `bash` (default), `powershell` or `both`. Keep the shell fixed and compare only rows with the same model and suite revision. An empty result file provides no trial score.
 
 Revision `live-4` adds a rename across source and test files. It checks the exact edit against the original fixture, allowing line-ending differences, and requires both build and test commands. For filtered checks, printing the last filter's exit code does not establish that the check passed.
 

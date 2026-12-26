@@ -2,6 +2,9 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-25 | Default to direct execution, moderate effort and compact launch packets with the latest evidence and approvals | A new pass can reuse acceptance criteria without replaying every failure. Hosts retain control of model availability and context. |
+| 2026-12-25 | Share two cooperative foreground slots and a manual quota stop independently of build locks | Owners, helpers and trials can compete for the same allowance even when they use different projects. |
+| 2026-12-25 | Limit live matrices to ten attempts unless explicitly expanded and checkpoint grades before resuming | Partial matrices violate scoring assumptions. Counting reservations before launch keeps failed work in the budget without estimating provider quota from tokens. |
 | 2026-12-25 | Keep other people's prompts word for word in `prompts/goated/`, credited and outside the MIT license | The exact wording is what makes them worth saving. This is an exception to linking instead of copying. |
 | 2026-12-25 | Run a registered experiment for each proposal and call it supported only when it beats the baseline | Passing baseline checks said nothing about the proposal. Experiments are reviewed code on main, looked up by key, so issue text never runs. |
 | 2026-12-25 | Require an owner approval that a later edit cancels before any build | The label alone could be stale or set by someone else. An agent using the owner's login can still set it, so the agent brief forbids that. |
