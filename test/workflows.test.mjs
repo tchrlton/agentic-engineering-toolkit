@@ -41,6 +41,29 @@ test("execute a request and a separate grader for each case", () => {
   assert.equal(report.summary[0].accepted,3);
 });
 
+test("parallel trials overlap, keep the serial row order and stop on a failed adapter", t => {
+  const cwd = mkdtempSync(join(tmpdir(),"collect-test-"));
+  t.after(() => rmSync(cwd,{recursive:true,force:true}));
+  // Each trial waits for a second one to start, so running them one at a time would fail.
+  writeFileSync(join(cwd,"pair.mjs"),`import {mkdtempSync,readdirSync,readFileSync} from "node:fs";
+    mkdtempSync("started-"); const end = Date.now() + 60000;
+    while (readdirSync(".").filter(f => f.startsWith("started-")).length < 2) if (Date.now() > end) process.exit(1);
+    const {request} = JSON.parse(readFileSync(0,"utf8"));
+    console.log(JSON.stringify({model:"m",actions:[],skill:null,output:request}));`);
+  writeFileSync(join(cwd,"grade.mjs"),`import {readFileSync} from "node:fs"; const {task} = JSON.parse(readFileSync(0,"utf8"));
+    console.log(JSON.stringify({passed:task.checks,evidence:"fixture"}));`);
+  writeFileSync(join(cwd,"bad.mjs"),"process.exit(3)");
+  writeFileSync(join(cwd,"suite.json"),JSON.stringify({revision:"r",cases:["a","b","c"].map(id =>
+    ({id,request:id,skill:null,allowed:[],checks:["ok"]}))}));
+  const run = adapter => spawnSync(process.execPath,[resolve("evals/collect.mjs"),"--jobs=3","suite.json","grade.mjs","2",adapter],{cwd,encoding:"utf8"});
+  const ok = run("pair.mjs");
+  assert.equal(ok.status,0,ok.stderr);
+  assert.deepEqual(JSON.parse(ok.stdout).map(r => r.id + r.trial),["a1","b1","c1","a2","b2","c2"]);
+  const bad = run("bad.mjs");
+  assert.notEqual(bad.status,0);
+  assert.equal(bad.stdout,"");
+});
+
 test("rejecting the decision produces no outgoing handoff on any host", () => {
   for (const host of ["claude","codex","orca","t3"]) {
     const job = advance(start("approval","request",host),event("propose"));
