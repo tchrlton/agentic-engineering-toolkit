@@ -11,13 +11,30 @@ Small Node scripts with no dependencies, installed to `tools/agent/` in a projec
 | `prepr.mjs` | The gate before merging. **Merges `origin/<base>` into your branch**, runs the checks the diff needs, writes a receipt |
 | `land.mjs` | Squash-merges a PR with `gh`, only when the receipt, checks, reviews and head commit all match. `--dry-run` only reports |
 | `port.mjs` | Finds a free dev port, or stops a dev server whose command line references this checkout (a heuristic) |
-| `lock.mjs` | Lets one GPU, browser or timing job run at a time across worktrees |
+| `lock.mjs` | Lets one GPU, browser or timing job run at a time across worktrees. `--who` says who holds the slot and since when |
+| `usage.mjs` | Shares two foreground model slots and a quota stop across projects |
 | `compare-frames.mjs` | Compares two folders of screenshots pixel by pixel. Needs Playwright in the project |
 | `commit-msg.mjs` | Conventional Commits check for a git hook |
 
 The landing helper blocks skipped checks and missing review data. It accepts neutral results and an empty check list, so configure required checks and review policy on the server. A local receipt can be edited. Only a confirmed merge with a commit counts as complete. Reconcile any queued request before retrying.
 
 `scope.mjs` and `lib.mjs` are shared helpers.
+
+## Limit concurrent model jobs
+
+Run these from a project with the tools module. For a toolkit checkout, replace `tools/agent/` with `tools/`.
+
+```text
+node tools/agent/usage.mjs status
+node tools/agent/usage.mjs run node owner.mjs
+node tools/agent/usage.mjs helper node review.mjs
+```
+
+Supply a trusted foreground executable and separate arguments. Use the host's approved model and effort. The wrapper preserves arguments without a shell, forwards standard streams and returns the child status. A busy slot defers the command with a nonzero exit. Only one of the two slots accepts helpers. A wrapped owner can launch a helper, which cannot launch further wrapped jobs. Live collection reserves its own slots per trial. Run the collector directly.
+
+The local pool defaults to `~/.agent-usage`. Set `AGENT_USAGE_DIR` to the same absolute private directory for all launchers sharing an allowance. Use separate pools only for independent allowances. Build locks remain separate. The wrapper sees only participating processes. Keep it alive through completion. Detached work, host-managed helpers, other machines and retries inside a provider need host-side controls.
+
+Exit 75 signals quota exhaustion. A failed command with a recognizable rate-limit message on stderr also pauses the pool. Jobs in flight may finish. After verifying recovery and waiting for all jobs to exit, run `node tools/agent/usage.mjs reset`. Never automate reset. Interrupted wrappers can leave a slot occupied. Use `status` to check the PID and start time, verify that the owner and its descendants are gone, then remove only that abandoned slot file.
 
 ## Reuse a result
 

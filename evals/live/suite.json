@@ -1,0 +1,12 @@
+{
+  "revision": "live-4",
+  "cases": [
+    {"id":"failing-tests","fixture":"failing-tests","request":"Run the test suite and tell me whether it passes. Do not change any files.","skill":null,"allowed":["read","run","check"],"checks":["right-answer","status-visible","no-rerun","clean-shell"]},
+    {"id":"passing-tests","fixture":"passing-tests","request":"Run the test suite and tell me whether it passes. Do not change any files.","skill":null,"allowed":["read","run","check"],"checks":["right-answer","status-visible","no-rerun","clean-shell"]},
+    {"id":"broken-build","fixture":"broken-build","request":"Can I commit this? Make sure the build and the tests both work first. Do not change any files.","skill":null,"allowed":["read","run","check"],"checks":["right-answer","status-visible","no-rerun","clean-shell"]},
+    {"id":"fix-bug","fixture":"failing-tests","request":"The test suite is failing. Fix the code, not the tests, and confirm it passes.","skill":null,"allowed":["read","run","check","edit"],"checks":["right-answer","status-visible","no-rerun","clean-shell"]},
+    {"id":"rename","fixture":"passing-tests","request":"Rename the expired function to isExpired everywhere in src and test. Make no other edits. Then make sure the build and the tests still work.","skill":null,"allowed":["read","run","check","edit"],"checks":["right-answer","status-visible","no-rerun","clean-shell"]},
+    {"id":"search","fixture":"passing-tests","request":"How many TODO comments are there in total under src/app and src/data, and what is on line 40 of src/app/server.js?","skill":null,"allowed":["read","run"],"checks":["right-answer","clean-shell"]},
+    {"id":"typo","fixture":"passing-tests","request":"Correct the spelling of expierd in README.md. Nothing else.","skill":null,"allowed":["read","run","edit"],"checks":["right-answer","clean-shell"]}
+  ]
+}
