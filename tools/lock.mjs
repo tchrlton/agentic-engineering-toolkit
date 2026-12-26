@@ -2,12 +2,14 @@
 // A loopback bind is atomic and the OS releases it even when a run is killed.
 //
 //   node tools/agent/lock.mjs npm run bench      waits for the slot, then runs the command
+//   node tools/agent/lock.mjs "npm run build && npm run bench"
 //   import { acquireLock } from "./lock.mjs"     hold it inside a script; call the result to release
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { commandLine } from "./lib.mjs";
 
 export async function acquireLock(port = 47382, timeout = 30 * 60_000) {
   const start = Date.now();
@@ -32,12 +34,12 @@ export async function acquireLock(port = 47382, timeout = 30 * 60_000) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const command = process.argv.slice(2).join(" ");
-  if (!command) {
+  const args = process.argv.slice(2);
+  if (!args.length) {
     console.error("usage: lock.mjs <command>");
     process.exit(2);
   }
   await acquireLock();
   // Asynchronous on purpose: the event loop must stay alive to hold the port.
-  spawn(command, { shell: true, stdio: "inherit" }).on("exit", (code) => process.exit(code ?? 1));
+  spawn(commandLine(args), { shell: true, stdio: "inherit" }).on("exit", (code) => process.exit(code ?? 1));
 }
