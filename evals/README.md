@@ -69,6 +69,16 @@ Revision `live-4` adds a rename across source and test files. It checks the exac
 
 The adapter supplies the toolkit's global instructions and the fixture's `AGENTS.md` explicitly, and excludes the personal instruction file. Compare both variants on the same machine so installed skills and shells stay consistent. Checks use patterns for familiar shell commands and reports. Inspect local evidence for cases the patterns missed.
 
+## Test a standing pointer against a skill alone
+
+`evals/standing/` gives both variants the same project skill. One variant also has a line in `AGENTS.md` that says when to use it. The skill's rules appear nowhere else in the project, so following them shows the guidance was read. A trial fails if Claude Code never offered the skill.
+
+```bash
+node evals/collect.mjs --preview evals/standing/suite.json evals/standing/grader.mjs 1 evals/standing/skill-only.mjs evals/standing/skill-and-pointer.mjs
+```
+
+The first ten trials, on 2026-12-26 with Sonnet at medium effort, are a pilot and not proof. The skill alone was followed on three of four code changes, and with the pointer on four of four. The miss was a one-line port change. Neither variant used the skill for a spelling fix. These adapters are not covered by the bundled input checks on resume, so start a new batch after changing them.
+
 ## Compare matched variants
 
 See [language boundaries](../docs/architecture.md) for a paired comparison in JavaScript and the optional native and WebAssembly implementations.

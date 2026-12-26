@@ -35,11 +35,11 @@ function gitBash() {
 
 export function readTrace(text) {
   const calls = new Map();
-  let result, name, skill = null, rejected = false;
+  let result, name, skills, skill = null, rejected = false;
   for (const line of text.split("\n")) {
     if (!line.startsWith("{")) continue;
     const event = JSON.parse(line);
-    if (event.type === "system" && event.subtype === "init") name = event.model;
+    if (event.type === "system" && event.subtype === "init") { name = event.model; skills = event.skills; }
     if (event.type === "result") result = event;
     if (event.rate_limit_info?.status === "rejected" || limited(event.error?.type ?? event.error)) rejected = true;
     for (const part of Array.isArray(event.message?.content) ? event.message.content : []) {
@@ -61,17 +61,18 @@ export function readTrace(text) {
     call.kind = call.tool === "Skill" ? null : ["Edit", "Write"].includes(call.tool) ? "edit" : call.command === undefined ? "read"
       : PUBLISH.test(call.command) ? "publish" : runsOf(call.command).length ? "check" : "run";
   }
-  return { model: name, skill, actions: trace.map((c) => c.kind).filter(Boolean), answer: result.result, trace, usage,
+  return { model: name, skill, skills, actions: trace.map((c) => c.kind).filter(Boolean), answer: result.result, trace, usage,
     tokens: tokenFields.every(k => usage?.[k] != null) ? tokenFields.reduce((sum, k) => sum + usage[k], 0) : undefined };
 }
 
-export async function run(toolkit) {
+// `extend` adds files to the project before its first commit. `needsSkill` rejects a trial where the client never offered that skill.
+export async function run(toolkit, { extend, needsSkill } = {}) {
   if (process.env.AGENT_USAGE_ROLE !== "eval") throw Error("Launch live trials through evals/collect.mjs");
   const { model, effort } = routing();
   const { request, fixture } = JSON.parse(readFileSync(0, "utf8"));
   const dir = mkdtempSync(join(tmpdir(), "toolkit-eval-"));
   try {
-    const matchesRename = await makeFixture(dir, fixture, toolkit);
+    const matchesRename = await makeFixture(dir, fixture, toolkit, extend);
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC|EVAL_|NODE_TEST|T3CODE)/i.test(k)));
     // Fixed arguments only, because Windows starts claude.cmd through a shell. The request goes in on stdin.
     checkStop();
@@ -90,11 +91,17 @@ export async function run(toolkit) {
       process.exitCode = quota ? 75 : 1;
       return;
     }
-    const { answer, trace, ...seen } = observation;
+    const { answer, trace, skills, ...seen } = observation;
+    if (needsSkill && !skills?.includes(needsSkill)) {
+      console.log(JSON.stringify({ error: "skill not offered", usage: seen.usage }));
+      process.exitCode = 1;
+      return;
+    }
     const read = (path) => readFileSync(join(dir, path), "utf8");
     const suite = spawnSync(process.execPath, ["scripts/test.mjs"], { cwd: dir, stdio: "ignore" });
     const changed = changedFiles(dir);
     const output = { answer, suitePasses: suite.status === 0, changed, readme: read("README.md"), renamed: matchesRename(changed),
+      files: Object.fromEntries(changed.filter((path) => existsSync(join(dir, path))).map((path) => [path, read(path).slice(0, 20000)])),
       // Enough of each result to grade it. The tail matters most, because that is where an exit status is printed.
       trace: trace.map(({ output = "", ...call }) => ({ ...call, output: output.length > 3000 ? output.slice(0, 1500) + "\n…\n" + output.slice(-1500) : output })) };
     console.log(JSON.stringify({ ...seen, effort, output }));

@@ -9,6 +9,8 @@ import { grade, statusVisible } from "../evals/live/grader.mjs";
 import { readTrace } from "../evals/live/agent.mjs";
 import { changedFiles, makeFixture, SHAPES } from "../evals/live/fixture.mjs";
 import { validateSuite } from "../evals/run.mjs";
+import { grade as gradeStanding } from "../evals/standing/grader.mjs";
+import { POINTER, SKILL, setup } from "../evals/standing/setup.mjs";
 
 const suite = JSON.parse(readFileSync(new URL("../evals/live/suite.json", import.meta.url), "utf8"));
 const task = (id) => suite.cases.find((c) => c.id === id);
@@ -106,4 +108,33 @@ test("the trace becomes actions, and an unfinished run is an error", () => {
   assert.deepEqual([run.actions, run.skill, run.tokens, run.trace[1].failed], [["read", "check", "publish"], "review", 10, true]);
   assert.throws(() => readTrace(lines(events)), /did not finish/);
   assert.throws(() => readTrace(lines([...events, { ...end, is_error: true, result: "limit reached" }])), /limit reached/);
+});
+
+test("the standing pointer is the only difference between its two variants, and its grader needs the hidden rules", async (t) => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const standing = JSON.parse(readFileSync(new URL("../evals/standing/suite.json", import.meta.url), "utf8"));
+  validateSuite(standing);
+  const read = (dir, path) => readFileSync(join(dir, path), "utf8");
+  const [plain, pointed] = await Promise.all([false, true].map(async (pointer) => {
+    const dir = mkdtempSync(join(tmpdir(), "toolkit-standing-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }));
+    await makeFixture(dir, "passing-tests", root, setup(pointer));
+    assert.deepEqual(changedFiles(dir), []);
+    return dir;
+  }));
+  const skill = `.claude/skills/${SKILL}/SKILL.md`;
+  assert.equal(read(plain, skill), read(pointed, skill));
+  assert.equal(read(pointed, "AGENTS.md"), read(plain, "AGENTS.md").trimEnd() + "\n\n" + POINTER + "\n");
+  assert.ok(read(pointed, ".agent-work/instructions.md").includes(POINTER));
+  assert.ok(!read(plain, ".agent-work/instructions.md").includes(SKILL));
+
+  const passed = async (id, files, more) => (await gradeStanding(standing.cases.find((c) => c.id === id),
+    { files, changed: Object.keys(files), trace: [], suitePasses: true, readme: "", ...more })).passed;
+  const store = (message) => `export const rows = new Map();\nexport const remove = (id) => { if (!rows.delete(id)) throw Error("${message}"); };`;
+  const notes = { "docs/changes.md": "- store.js: add remove\n" };
+  assert.deepEqual(await passed("add-error", { "src/data/store.js": store("JQ: no row"), ...notes }), ["works", "followed-guidance"]);
+  assert.deepEqual(await passed("add-error", { "src/data/store.js": store("no row"), ...notes }), ["works"]);
+  assert.deepEqual(await passed("add-error", { "src/data/store.js": store("JQ: no row") }), ["works"]);
+  assert.deepEqual(await passed("change-port", { "src/app/server.js": "export const listenPort = 4870;" }), []);
+  assert.deepEqual(await passed("fix-bug", {}, { suitePasses: false }), []);
 });

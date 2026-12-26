@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a live comparison of a skill alone against the same skill with a standing pointer in `AGENTS.md`.
 - Evaluation reports flag runs whose requested effort differs. Live trials record it. Pass `--vary=effort` to compare effort on purpose.
 - Add a [goated prompts](prompts/goated/README.md) section with Theo's ten codebase agent prompts and four everyday diff prompts.
 - `brief.mjs` reports the first failure's own block, its location and the totals, reads saved and UTF-16 logs, and records each run's inputs. It warns when a command exits 0 but its totals report failures.

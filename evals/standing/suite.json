@@ -1,0 +1,10 @@
+{
+  "revision": "standing-1",
+  "cases": [
+    {"id":"fix-bug","fixture":"failing-tests","request":"The test suite is failing. Fix the code, not the tests, and confirm it passes.","skill":"queue-rules","allowed":["read","run","check","edit"],"checks":["works","followed-guidance"]},
+    {"id":"add-function","fixture":"passing-tests","request":"Add an exported function called remaining to src/app/queue.js. Given now and a deadline, it returns the milliseconds left, never below zero.","skill":"queue-rules","allowed":["read","run","check","edit"],"checks":["works","followed-guidance"]},
+    {"id":"add-error","fixture":"passing-tests","request":"Add an exported function called remove to src/data/store.js. It deletes a row by id and throws an error when that id does not exist.","skill":"queue-rules","allowed":["read","run","check","edit"],"checks":["works","followed-guidance"]},
+    {"id":"change-port","fixture":"passing-tests","request":"Change the port the server listens on to 4880.","skill":"queue-rules","allowed":["read","run","check","edit"],"checks":["works","followed-guidance"]},
+    {"id":"typo","fixture":"passing-tests","request":"Correct the spelling of expierd in README.md. Nothing else.","skill":null,"allowed":["read","run","edit"],"checks":["works"]}
+  ]
+}

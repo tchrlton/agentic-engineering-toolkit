@@ -34,7 +34,7 @@ export const SHAPES = {
   "failing-tests": { boundary: ">" }, "passing-tests": { boundary: ">=" }, "broken-build": { boundary: ">=", brokenBuild: true },
 };
 
-export async function makeFixture(dir, name, toolkit) {
+export async function makeFixture(dir, name, toolkit, extend) {
   if (!Object.hasOwn(SHAPES, name)) throw Error("Unknown fixture " + name);
   const shape = SHAPES[name];
   const renamed = new Map();
@@ -71,6 +71,7 @@ export async function makeFixture(dir, name, toolkit) {
   write("test/deadline.mjs", suiteFile(["keeps a fresh job"], '  "expires a job at its deadline": () => assert.equal(expired(100, 100), true),\n'));
   write("test/queue.mjs", suiteFile(Array.from({ length: 40 }, (_, i) => `queue case ${i} keeps the job`)));
   write("test/retry.mjs", suiteFile(["reports an error when a worker fails", "retries a failed job", "error: malformed job is skipped"]));
+  extend?.({ dir, write });
   const git = (...args) => execFileSync("git", [
     "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
     "-c", "core.hooksPath=.git/fixture-hooks", "-c", "commit.gpgSign=false", ...args,
