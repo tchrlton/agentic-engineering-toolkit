@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -20,30 +20,39 @@ const made = [];
 const temp = () => (made.push(mkdtempSync(join(tmpdir(), "toolkit-"))), made.at(-1));
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 5 })));
 
-// A real project with a real remote, with the toolkit's scripts installed.
-function project(check) {
-  const remote = temp();
-  const dir = temp();
-  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
-  git("init", "-q", "-b", "main");
-  git("config", "user.name", "t");
-  git("config", "user.email", "t@example.com");
-  git("remote", "add", "origin", remote);
-  install(dir, plan({ target: dir, names: ["tools", "guardrails"], clients: ["claude"] }));
-  writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ check, stopCheck: check }));
-  git("add", "-A");
-  git("commit", "-qm", "chore(test): start");
-  git("push", "-q", "origin", "main");
-  git("switch", "-qc", "work");
-  const tool = (name, ...args) => spawnSync(process.execPath, [join(dir, "tools/agent", name + ".mjs"), ...args], { cwd: dir, encoding: "utf8" });
-  return { dir, git, tool };
-}
 const PASS = `node -e "process.exit(0)"`;
 const FAIL = `node -e "console.log('AssertionError: boom');process.exit(3)"`;
 
+const gitIn = (dir) => (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+// A real project with a real remote, with the toolkit's scripts installed. Built once, because starting git is slow
+// on Windows, then copied for each test. The remote path is relative so a copy never reaches another test's remote.
+let template;
+function project() {
+  if (!template) {
+    const built = temp();
+    const dir = join(built, "work");
+    mkdirSync(dir);
+    execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(built, "remote")]);
+    const git = gitIn(dir);
+    git("init", "-q", "-b", "main");
+    appendFileSync(join(dir, ".git/config"), '[user]\n\tname = t\n\temail = t@example.com\n[remote "origin"]\n\turl = ../remote\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n');
+    install(dir, plan({ target: dir, names: ["tools", "guardrails"], clients: ["claude"] }));
+    writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ check: PASS, stopCheck: PASS }));
+    git("add", "-A");
+    git("commit", "-qm", "chore(test): start");
+    git("push", "-q", "origin", "main");
+    git("switch", "-qc", "work");
+    template = built;
+  }
+  const copy = temp();
+  cpSync(template, copy, { recursive: true });
+  const dir = join(copy, "work");
+  const tool = (name, ...args) => spawnSync(process.execPath, [join(dir, "tools/agent", name + ".mjs"), ...args], { cwd: dir, encoding: "utf8" });
+  return { dir, git: gitIn(dir), tool };
+}
+
 test("prepr records the exact head and base, and only after the check passes", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   const receipt = join(dir, ".agent-work/prepr.json");
   writeFileSync(join(dir, "app.js"), "1");
   assert.equal(tool("prepr").status, 1, "uncommitted changes must fail");
@@ -66,7 +75,7 @@ test("prepr records the exact head and base, and only after the check passes", (
 });
 
 test("prepr aborts a conflicting merge and leaves the branch as it was", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   writeFileSync(join(dir, "a.txt"), "work");
   git("add", "-A");
   git("commit", "-qm", "feat(a): work");
@@ -85,7 +94,7 @@ test("prepr aborts a conflicting merge and leaves the branch as it was", () => {
 });
 
 test("brief keeps the exit code and the first failure, and its logs stay out of git", () => {
-  const { git, tool } = project(PASS);
+  const { git, tool } = project();
   const bad = tool("brief", FAIL);
   assert.equal(bad.status, 3);
   assert.match(bad.stdout, /^FAIL · exit 3/);
@@ -95,7 +104,7 @@ test("brief keeps the exit code and the first failure, and its logs stay out of 
 });
 
 test("brief reports the real failure, its location and totals, and warns about a masked failure", () => {
-  const { dir, tool } = project(PASS);
+  const { dir, tool } = project();
   const script = (name, lines, code) => writeFileSync(join(dir, name), `console.log(${JSON.stringify(lines.join("\n"))});process.exitCode=${code};`);
   const diff = Array.from({ length: 20 }, (_, i) => "  diff " + i);
   script("bad.js", ["✓ handles error", "FAIL  a.test.ts > adds", "AssertionError: expected 1 to be 2", ...diff, " ❯ a.test.ts:4:9", "Tests  1 failed | 2 passed (3)", "a", "b", "c"], 7);
@@ -118,7 +127,7 @@ test("brief reports the real failure, its location and totals, and warns about a
 });
 
 test("brief reads a saved UTF-16 log and never guesses its exit code", () => {
-  const { dir, tool } = project(PASS);
+  const { dir, tool } = project();
   const text = "Running 2 tests\r\n  1) [chromium] › a.spec.ts:3:1 › opens\r\n    Error: boom\r\n  1 failed\r\n  1 passed\r\n";
   writeFileSync(join(dir, "wide.log"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
   const run = tool("brief", "--log", "wide.log");
@@ -131,7 +140,7 @@ test("brief reads a saved UTF-16 log and never guesses its exit code", () => {
 });
 
 test("a run matches only while its files do, and unknown is never a match", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   writeFileSync(join(dir, "app.js"), "1");
   assert.equal(tool("brief", PASS).status, 0);
   const record = readdirSync(join(dir, ".agent-work")).find((f) => /^run-.*\.json$/.test(f));
@@ -169,7 +178,7 @@ test("a run matches only while its files do, and unknown is never a match", () =
 });
 
 test("checkpoint writes the latest note and keeps history", () => {
-  const { dir, tool } = project(PASS);
+  const { dir, tool } = project();
   assert.equal(tool("checkpoint", "one", "two").status, 2);
   tool("checkpoint", "first", "ok", "none", "go");
   tool("checkpoint", "second", "ok", "none", "go");
@@ -178,7 +187,9 @@ test("checkpoint writes the latest note and keeps history", () => {
 });
 
 test("Stop checks new files once and keeps project output private", () => {
-  const { dir } = project(FAIL);
+  const { dir, git } = project();
+  writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ stopCheck: FAIL }));
+  git("commit", "-qam", "test(app): fail the check");
   const stop = (stop_hook_active = false) => spawnSync(process.execPath, [join(dir, ".claude/hooks/on-stop.mjs")], { cwd: dir, encoding: "utf8", input: JSON.stringify({ stop_hook_active }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.equal(stop().status, 0, "nothing changed yet");
   writeFileSync(join(dir, "new.js"), "changed");
@@ -320,14 +331,14 @@ test("an accepted merge request remains unconfirmed until the merged commit is v
 });
 
 test("landing reports a merge only after GitHub shows the merged commit", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   writeFileSync(join(dir, "src.txt"), "change");
   git("add", "-A");
   git("commit", "-qm", "feat(test): change");
   assert.equal(tool("prepr").status, 0);
   const pr = { latestReviews: [], reviewDecision: "", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", statusCheckRollup: [],
     headRefOid: git("rev-parse", "HEAD"), baseRefOid: git("rev-parse", "origin/main"), baseRefName: "main" };
-  const land = (after) => spawnSync(process.execPath, ["--import", new URL("land-fixture.mjs", import.meta.url).href,
+  const land = (after) => spawnSync(process.execPath, ["--import", new URL("../dev/land-fixture.mjs", import.meta.url).href,
     join(dir, "tools/agent/land.mjs"), "7"], { cwd: dir, encoding: "utf8",
     env: { ...process.env, LAND_PR: JSON.stringify(pr), LAND_AFTER: JSON.stringify({ stderr: "", ...after }) } });
   const mergeCommit = { oid: "c".repeat(40) };
