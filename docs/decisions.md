@@ -49,3 +49,4 @@
 | 2026-12-25 | Reuse one checkout snapshot per recent-run listing | Repeated runs share file hashes and commit differences. A previously clean file in a commit diff needs only a directory check, while previously dirty files still need content comparison. |
 | 2026-12-25 | Skip browser startup only for identical, validated RGB or RGBA frames | Checking chunk checksums, bounded inflation and row filters keeps damaged or unfamiliar PNGs on the normal decoder path. |
 | 2026-12-25 | Read local transcript records at newline byte boundaries | A small initial read lets unrelated files close early. Decoding each complete record preserves Unicode separators inside strings and keeps JSON validation. |
+| 2026-12-25 | Index guide chapters on first search | Reusing normalized text and heading links avoids repeated DOM scans and keeps indexing off the startup path. Refresh affected chapters after route selection or path label changes. |
