@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Let scheduled research fast-forward a clean main before it starts | A run stopped without a report because one merge had left the checkout behind. Fast-forwarding cannot discard work, and any other state still blocks publishing. |
 | 2026-12-25 | Default to direct execution, moderate effort and compact launch packets with the latest evidence and approvals | A new pass can reuse acceptance criteria without replaying every failure. Hosts retain control of model availability and context. |
 | 2026-12-25 | Share two cooperative foreground slots and a manual quota stop independently of build locks | Owners, helpers and trials can compete for the same allowance even when they use different projects. |
 | 2026-12-25 | Limit live matrices to ten attempts unless explicitly expanded and checkpoint grades before resuming | Partial matrices violate scoring assumptions. Counting reservations before launch keeps failed work in the budget without estimating provider quota from tokens. |
