@@ -7,16 +7,19 @@ const args = process.argv.slice(2);
 const jobs = args[0]?.startsWith("--jobs=") ? Number(args.shift().slice(7)) : 1;
 const [suitePath, grader, repeats, ...adapters] = args;
 const count = Number(repeats);
+const timeout = Number(process.env.EVAL_TIMEOUT_MS ?? 120000);
 if (!adapters.length || !Number.isSafeInteger(count) || count < 1 || new Set(adapters).size !== adapters.length ||
     !Number.isSafeInteger(jobs) || jobs < 1 || jobs > 16)
   throw Error("Expected [--jobs=1 to 16] suite.json grader.mjs repeat-count adapter.mjs [adapter2.mjs ...]");
+if (!Number.isInteger(timeout) || timeout < 1 || timeout > 2147483647)
+  throw Error("EVAL_TIMEOUT_MS must be a positive timeout in milliseconds");
 const suite = JSON.parse(readFileSync(suitePath,"utf8"));
 validateSuite(suite);
 const LIMIT = 1024 * 1024;
 const running = new Set();
 function call(script, data) {
   return new Promise((done, reject) => {
-    const child = spawn(process.execPath, ["--", script], { timeout: 120000, stdio: ["pipe", "pipe", "inherit"] });
+    const child = spawn(process.execPath, ["--", script], { timeout, stdio: ["pipe", "pipe", "inherit"] });
     running.add(child);
     let text = "";
     // One failure ends the collection, so stop the other trials instead of leaving them behind.
@@ -34,7 +37,7 @@ function call(script, data) {
 }
 async function trial({ adapter, i, trial, task }) {
   const started = performance.now();
-  const observation = await call(adapter, {request: task.request});
+  const observation = await call(adapter, {request: task.request, fixture: task.fixture});
   const elapsedMs = Math.round(performance.now() - started);
   const {passed, evidence} = await call(grader, {task, observation});
   const {model, actions, skill, tokens, interventions, costUsd} = observation;

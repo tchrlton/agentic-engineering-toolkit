@@ -7,6 +7,7 @@
 | 2026-12-25 | Require an owner approval that a later edit cancels before any build | The label alone could be stale or set by someone else. An agent using the owner's login can still set it, so the agent brief forbids that. |
 | 2026-12-25 | Keep labels as the source of truth and mirror them to one Project with a local sync | The workflow token cannot write to a user's Project, and storing a personal token in the repository would add risk for a view. |
 | 2026-12-25 | Let other repositories call the research workflow at a pinned commit | A second toolkit gets the same gates without a copy that drifts. |
+| 2026-12-25 | Extend the existing evaluator with synthetic live cases | Disposable projects reproduce failures under installed rules without publishing session history. Score collected traces alongside independent fixture checks. |
 | 2026-12-25 | Run eval trials in parallel on request and preserve input order | Waiting on live sessions can dominate a run. Serial collection remains the default for resource measurements. |
 | 2026-12-24 | Separate public research intake, fixture checks and adoption | A source can justify a comparison. Only a maintainer can authorize implementation. The reporting job has issue access and never checks out code. |
 | 2026-12-24 | Improve the named `brief.mjs` wrapper and bundle no output filter | A caller can see what ran and open the full log. In one trial a filter reported failure for passing checks. The guide teaches how to test one instead. |
