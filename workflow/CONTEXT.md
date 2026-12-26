@@ -5,6 +5,7 @@
 Make the mandatory startup reading small and let everything else load on demand. Load detail when it changes the decision. See [Guardrails](GUARDRAILS.md).
 
 - **Startup.** Use the project index to find relevant detail. On resumption, compare the handoff with the branch and current result.
+- **New pass.** Prefer a fresh context when the host supports it and the launch is authorized. Carry the acceptance case, scope and permissions, revision, latest evidence, unresolved risk and exact next command. Link older material and load only what the next decision needs. Avoid history forks and transcript replay by default. The host controls inherited context, startup files and compaction. If it forces reuse, checkpoint and continue from that summary.
 - **Code.** Search for the symbol, then read its definition and callers by line range. A truncation warning means narrow the query. Do not page through the remainder.
 - **Commands.** Run noisy checks through a summarizer that prints a label, exit status, elapsed time and revision, then an available failing assertion with a few lines around it. Keep the full log on disk and read a slice only when those facts are not enough. A summary that can hide a failure or a non-zero exit is a defect.
 - **Images.** Start with one contact sheet. Open a full-size image only for a detail the sheet cannot resolve, and record the build and unresolved differences once.
@@ -37,11 +38,14 @@ When logs crowd out requirements or the host signals compaction, save the accept
 | Figure | How to read it |
 |---|---|
 | Cached input | A reused prefix. It still counts toward cumulative input and the context window. |
+| Cache writes | Record separately from ordinary input and reads. A large first write can include instructions, tools and history. It does not identify which source dominated. |
 | Uncached input | New text the model had to read. The most useful reading-cost signal when compared per accepted outcome. |
 | Output | Check whether reasoning is already included before adding any breakdown. |
 | Context | Peak input is a proxy for context pressure. It is not a running total. |
 | Active and elapsed time | Active time includes tools and waits. Elapsed time includes owner pauses. Tasks and hosted runs overlap, so durations cannot be summed into wall time. |
 | Estimate and measurement | A scenario such as "if half the large reads shrank" is an estimate. A counted before and after is a measurement. Label which one you quote. |
+
+Deduplicate repeated events by provider request ID where available. Prefer one terminal usage record per trial. Keep unpersisted trials separate from session scans and add only proven disjoint counts. Never add a scan to a second view of the same activity. Unknown coverage stays unknown.
 
 Do not convert usage figures into dollars, allowance or effort without a source. To test a change, compare two similar slices on the same model, build mode and hardware. Record accepted outcomes, uncached input, output, peak context, compactions, tool characters, retries and owner rework. Keep the change only if quality holds and effort falls.
 

@@ -1,6 +1,8 @@
 # Model routing
 
-Keep the user's selection. When asked to choose, check available models, tool access, input types and effort settings on the actual host. The role templates omit model and effort pins. Confirm the resulting choice before relying on it. If a requested model is unavailable, report that limitation.
+Keep the user's provider, model and effort choices. For an unspecified choice, check the host's available models, tools, input types and effort levels before dispatch. Use the least costly capable model at moderate effort for routine implementation, review and verification. A narrow lookup can use low effort. Reserve high effort or a premium model for an unresolved hard decision, competing explanations or a demonstrated quality gap. Record the reason to escalate and check the result against the same acceptance case.
+
+Role templates leave pins to the host. If a requested choice is unavailable, report the gap and stop. Never silently switch models, providers or billing routes. A host that selects the main model before startup needs these defaults in its launcher. Instructions inside a session cannot change that launch. Apply [shared limits](COORDINATION.md) before starting work.
 
 ## Choose by the unresolved question
 

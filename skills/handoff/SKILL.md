@@ -8,7 +8,7 @@ description: Package an agreed decision or work in progress for another owner an
 
 Use the latest agreed brief or reconstruct it from the conversation. Include the outcome, current evidence and revision, decisions and rationale, constraints, open questions, acceptance cases and verification steps. Preserve relevant links and omit secrets, private transcripts and unrelated context. Include the essential details inline if the recipient cannot read local paths.
 
-Name the recipient, the next deliverable and where to report back. Separate approved work from unresolved choices. If a decision blocks implementation, route the question for investigation only when authorized.
+Name the recipient, the next deliverable, exact next command and where to report back. Prefer a fresh context with this brief where supported. Link older evidence instead of forwarding a transcript. Separate approved work from unresolved choices. If a decision blocks implementation, route the question for investigation only when authorized.
 
 ## Dispatch within scope
 
