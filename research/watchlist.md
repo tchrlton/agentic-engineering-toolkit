@@ -1,6 +1,6 @@
 # Discovery watchlist
 
-`node research/report.mjs start discovery` turns this page into the checklist for a run. Release feeds are checked every time. The others take turns, least recently checked first, and a weekly review visits them all.
+`node research/report.mjs start discovery` turns this page into the checklist for a run. It also collects their current text, because some page viewers cannot read release pages. Release feeds are checked every time. The others take turns, least recently checked first, and a weekly review visits them all.
 
 | Area | Sources | Look for |
 |---|---|---|

@@ -5,7 +5,7 @@ import { judge, list, load, report } from "../research/experiment.mjs";
 import { approval } from "../research/approval.mjs";
 import { render } from "../research/dashboard.mjs";
 import { boardValues, FIELDS } from "../research/project.mjs";
-import { choose, history, problems, sources, template } from "../research/report.mjs";
+import { choose, history, pageText, problems, releaseText, sources, template } from "../research/report.mjs";
 import { config } from "../research/config.mjs";
 
 const cases = [{ name: "bad", role: "adverse", input: 1, expected: true }, { name: "good", role: "control", input: 0, expected: false }];
@@ -88,4 +88,17 @@ test("a research run rotates its sources and is complete only when every row has
   assert.equal(problems(done.replace("v1, 2026-01-02", "v1")).length, 1, "no date");
   assert.equal(problems(done.replace(/\| \[C\].*\n/, "")).length, 1, "a removed source");
   assert.ok(sources(readFileSync(config.watchlist, "utf8")).some(s => config.everyRun.includes(s.area)));
+});
+
+test("collected source text skips menus and pre-releases", () => {
+  const html = '<head><title>x</title></head><nav>Menu Dec 1, 2026</nav><p>' + "filler ".repeat(60) + '</p><time>Dec 20, 2026</time> <a href="/post">A long enough title</a><script>alert("Dec 2, 2026")</script>';
+  const text = pageText(html, "https://a.test/blog", 400);
+  assert.match(text, /Dec 20, 2026 A long enough title \(https:\/\/a\.test\/post\)$/);
+  assert.doesNotMatch(text, /Menu|alert/);
+  const release = (tag_name, date, more) => ({ tag_name, published_at: date + "T00:00:00Z", html_url: "u", body: "notes", ...more });
+  const list = [release("v3-alpha.1", "2026-12-25"), release("v2.1", "2026-12-24", { prerelease: true }), release("v2", "2026-12-20"), release("v1", "2026-01-01")];
+  assert.equal(releaseText(list, "2026-12-10", 100).newest, "v2, 2026-12-20");
+  assert.doesNotMatch(releaseText(list, "2026-12-10", 100).text, /v1|alpha/);
+  assert.match(releaseText(list, "2026-12-26", 100).text, /^v2 /, "shows the newest even if it is older");
+  assert.equal(releaseText([], "2026-01-01", 100).newest, undefined);
 });
