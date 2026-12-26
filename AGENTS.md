@@ -12,6 +12,7 @@ Edit the typed sources and rebuild their outputs as described in [language bound
 
 ## Rules
 
+- Before designing or running a live agent comparison, follow the [evaluation skill](skills/eval/SKILL.md).
 - Each piece of guidance lives in one file. Link to it instead of copying it, because copies drift.
 - Nothing project-specific: no product names, private paths, session IDs or transcripts. This gets installed everywhere.
 - Files under `workflow/` may link only to each other and to the web, because they are installed without the rest of the repo.
