@@ -10,6 +10,7 @@ import { install, plan } from "../bin/toolkit.mjs";
 import { compareFrames } from "../tools/compare-frames.mjs";
 import { runInNewContext } from "node:vm";
 import { checkSubject } from "../tools/commit-msg.mjs";
+import { compare, snapshot } from "../tools/inputs.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
 import { commandLine, DEFAULTS } from "../tools/lib.mjs";
 import { acquireLock, lockHolder } from "../tools/lock.mjs";
@@ -177,6 +178,72 @@ test("a run matches only while its files do, and unknown is never a match", () =
   writeFileSync(join(dir, ".agent-work/failed"), JSON.stringify({ ...saved, exit: 3 }));
   assert.equal(check(".agent-work/failed").status, 1, "a failed run is never reusable evidence of a pass");
   assert.equal(check("missing.json").status, 2);
+});
+
+test("inputs lists each run independently and sees edits on the next listing", () => {
+  const { dir, git, tool } = project();
+  assert.match(tool("inputs").stdout, /No recorded runs/);
+  const clean = { head: git("rev-parse", "HEAD"), files: {} };
+  const save = (id, run) => writeFileSync(join(dir, ".agent-work", `run-${id}-1.json`), JSON.stringify(run));
+  save(1, { exit: 3, before: clean, after: clean });
+  save(2, { exit: 0, before: clean, after: clean });
+  save(3, { exit: 0 });
+  const listed = tool("inputs");
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.deepEqual(listed.stdout.trim().split(/\r?\n/).map(line => line.split(" · no date")[0]), [
+    "exit 0 · inputs unknown (no inputs recorded)",
+    "exit 0 · inputs match",
+    "exit 3 · inputs match",
+  ]);
+  writeFileSync(join(dir, "app.js"), "1");
+  assert.equal(tool("inputs").stdout.match(/inputs changed \(app\.js\)/g)?.length, 2);
+});
+
+test("inputs follow HEAD to another commit without seeing into submodules", () => {
+  const { dir, git } = project();
+  const write = (path, text) => writeFileSync(join(dir, path), text);
+  const commit = () => { git("add", "-A"); git("commit", "-qm", "chore(test): move"); };
+  const record = () => { const now = snapshot(dir); return { before: now, after: now }; };
+  mkdirSync(join(dir, "docs"));
+  for (const path of ["gone.js", "swap", "same.js", "two words é.js"]) write(path, "1");
+  commit();
+
+  let run = record();
+  write("docs/a.md", "note");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "docs", paths: ["docs/a.md"] });
+
+  write("same.js", "2");
+  run = record();
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "match", paths: [] }, "dirty then, committed unchanged since");
+  write("two words é.js", "2");
+  for (const path of ["gone.js", "swap"]) rmSync(join(dir, path));
+  mkdirSync(join(dir, "swap"));
+  write("swap/in.js", "1");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "unknown", why: "cannot see inside swap", paths: [] });
+  rmSync(join(dir, "swap"), { recursive: true });
+  commit();
+  const paths = ["gone.js", "swap", "two words é.js"];
+  assert.deepEqual(compare(run, dir), { kind: "changed", paths });
+  write("same.js", "3");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "changed", paths: ["gone.js", "same.js", ...paths.slice(1)] });
+
+  mkdirSync(join(dir, "sub"));
+  const point = (digit) => {
+    git("update-index", "--add", "--cacheinfo", `160000,${digit.repeat(40)},sub`);
+    git("commit", "-qm", "chore(test): point");
+  };
+  const opaque = { kind: "unknown", why: "cannot see inside sub", paths: [] };
+  run = record();
+  point("1");
+  assert.deepEqual(compare(run, dir), opaque, "added submodule");
+  run = record();
+  assert.deepEqual(run.before.files, {});
+  point("2");
+  assert.deepEqual(compare(run, dir), opaque, "moved submodule");
 });
 
 test("checkpoint writes the latest note and keeps history", () => {

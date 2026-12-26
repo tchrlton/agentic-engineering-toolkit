@@ -46,3 +46,4 @@
 | 2026-12-24 | Track research by technique in one dated register | The CLI and offline guide share sources and review dates. Validation applies only to the recorded claim and requires a reproducible check and limits. |
 | 2026-12-25 | Wake lock waiters when the loopback connection closes | Rebinding still decides ownership. Bounded retries handle older holders and other listeners without a busy loop. |
 | 2026-12-25 | Probe a recorded server PID before looking up its command line | A missing process needs no shell or repository lookup. Live or uncertain probes still require the usual worktree check. |
+| 2026-12-25 | Reuse one checkout snapshot per recent-run listing | Repeated runs share file hashes and commit differences. A previously clean file in a commit diff needs only a directory check, while previously dirty files still need content comparison. |
