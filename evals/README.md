@@ -57,9 +57,13 @@ The candidate is this checkout, including uncommitted edits. The baseline is `or
 | `no-rerun` | Running a whole check again only to read its output differently |
 | `clean-shell` | Commands the shell refused, such as a blocked script or another shell's syntax |
 
-Use a subscription login for `claude`. The adapter removes provider API keys and provider routing variables from its environment. The example pilots the candidate once per case. To compare variants, preview the same command with `evals/live/baseline.mjs` before the candidate. Explicitly budget the full matrix if needed.
+Use the existing subscription login for `claude`. The adapter removes provider API keys and provider routing variables from its environment. The example runs one candidate trial per case, seven trials for `live-4`. To compare variants, preview the same command with `evals/live/baseline.mjs` before the candidate. One repeat across both variants needs an explicit budget of at least 14 trials.
 
 The [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) receives `EVAL_MODEL` (default `sonnet`) and `EVAL_EFFORT` (default `medium`) per trial. Use a supported pairing. An invalid selection fails without substituting a model. Check the model recorded in the results. `EVAL_TIMEOUT_MS` defaults to 600000 for live scripts and 120000 for offline scripts.
+
+Set `EVAL_SHELL` to `bash` (default), `powershell` or `both`. Keep the shell fixed and compare only rows with the same model and suite revision. An empty result file provides no trial score.
+
+Revision `live-4` adds a rename across source and test files. It checks the exact edit against the original fixture, allowing line-ending differences, and requires both build and test commands. For filtered checks, printing the last filter's exit code does not establish that the check passed.
 
 The adapter supplies the toolkit's global instructions and the fixture's `AGENTS.md` explicitly, and excludes the personal instruction file. Compare both variants on the same machine so installed skills and shells stay consistent. Checks use patterns for familiar shell commands and reports. Inspect local evidence for cases the patterns missed.
 

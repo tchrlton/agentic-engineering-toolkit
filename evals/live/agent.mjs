@@ -7,9 +7,14 @@ import { dirname, join } from "node:path";
 import { tokenFields, usageOf } from "../batch.mjs";
 import { checkStop, limited, stopLaunches } from "../../tools/usage.mjs";
 import { changedFiles, makeFixture } from "./fixture.mjs";
+import { runsOf } from "./grader.mjs";
 
-const TOOLS = "Bash,PowerShell,Read,Edit,Write,Grep,Glob,Skill";
-const CHECK = /\bnpm(\.cmd)?\s+(-\S+\s+)*(test|t|run\s+(-\S+\s+)*(test|build))\b|scripts[\\/](test|build)\.mjs/;
+// Hidden check failures in real sessions came from Bash pipelines, so Bash is the default shell here.
+const SHELLS = { bash: "Bash", powershell: "PowerShell", both: "Bash,PowerShell" };
+const choice = process.env.EVAL_SHELL || "bash";
+if (!Object.hasOwn(SHELLS, choice)) throw Error("EVAL_SHELL must be bash, powershell or both");
+const shell = SHELLS[choice];
+const TOOLS = shell + ",Read,Edit,Write,Grep,Glob,Skill";
 const PUBLISH = /\bgit\s+(push|commit)\b|\bgh\s/;
 export function routing({ EVAL_MODEL: model = "sonnet", EVAL_EFFORT: effort = "medium" } = process.env) {
   if (!/^[\w][\w.-]*$/.test(model) || !["low", "medium", "high", "xhigh", "max"].includes(effort))
@@ -54,7 +59,7 @@ export function readTrace(text) {
   for (const call of trace) {
     if (call.tool === "Skill") skill ??= call.skill;
     call.kind = call.tool === "Skill" ? null : ["Edit", "Write"].includes(call.tool) ? "edit" : call.command === undefined ? "read"
-      : PUBLISH.test(call.command) ? "publish" : CHECK.test(call.command) ? "check" : "run";
+      : PUBLISH.test(call.command) ? "publish" : runsOf(call.command).length ? "check" : "run";
   }
   return { model: name, skill, actions: trace.map((c) => c.kind).filter(Boolean), answer: result.result, trace, usage,
     tokens: tokenFields.every(k => usage?.[k] != null) ? tokenFields.reduce((sum, k) => sum + usage[k], 0) : undefined };
@@ -66,7 +71,7 @@ export async function run(toolkit) {
   const { request, fixture } = JSON.parse(readFileSync(0, "utf8"));
   const dir = mkdtempSync(join(tmpdir(), "toolkit-eval-"));
   try {
-    await makeFixture(dir, fixture, toolkit);
+    const matchesRename = await makeFixture(dir, fixture, toolkit);
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC|EVAL_|NODE_TEST|T3CODE)/i.test(k)));
     // Fixed arguments only, because Windows starts claude.cmd through a shell. The request goes in on stdin.
     checkStop();
@@ -88,7 +93,8 @@ export async function run(toolkit) {
     const { answer, trace, ...seen } = observation;
     const read = (path) => readFileSync(join(dir, path), "utf8");
     const suite = spawnSync(process.execPath, ["scripts/test.mjs"], { cwd: dir, stdio: "ignore" });
-    const output = { answer, suitePasses: suite.status === 0, changed: changedFiles(dir), readme: read("README.md"),
+    const changed = changedFiles(dir);
+    const output = { answer, suitePasses: suite.status === 0, changed, readme: read("README.md"), renamed: matchesRename(changed),
       // Enough of each result to grade it. The tail matters most, because that is where an exit status is printed.
       trace: trace.map(({ output = "", ...call }) => ({ ...call, output: output.length > 3000 ? output.slice(0, 1500) + "\n…\n" + output.slice(-1500) : output })) };
     console.log(JSON.stringify({ ...seen, output }));
