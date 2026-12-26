@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { judge, list, load, report } from "../research/experiment.mjs";
 import { approval } from "../research/approval.mjs";
 import { render } from "../research/dashboard.mjs";
 import { boardValues, FIELDS } from "../research/project.mjs";
+import { choose, history, problems, sources, template } from "../research/report.mjs";
 import { config } from "../research/config.mjs";
 
 const cases = [{ name: "bad", role: "adverse", input: 1, expected: true }, { name: "good", role: "control", input: 0, expected: false }];
@@ -66,4 +68,24 @@ test("board values come from labels and trusted evidence only", () => {
   assert.equal(values([comment("github-actions[bot]", "none")]).Evidence, "Untested");
   for (const area of config.areas) assert.ok(config.disciplines.includes(area));
   assert.ok(FIELDS.Discipline.includes("Developer experience"));
+});
+
+test("a research run rotates its sources and is complete only when every row has a result", () => {
+  const all = sources("| Area | Sources | Look for |\n|---|---|---|\n| Feeds | [A](https://a.test/) | x |\n| Blogs | [B](https://b.test/), [C](https://c.test/), [D](https://d.test/) | [not a source](https://e.test/) |\n\n[prose](https://f.test/)");
+  assert.deepEqual(all.map(s => s.name), ["A", "B", "C", "D"]);
+  const seen = history([
+    { day: "2026-01-02", text: "| [B](https://b.test/) | never | checked | Post 2026-01-01 |\n| [C](https://c.test/) | never | blocked: 403 | |" },
+    { day: "2026-01-01", text: "| [B](https://b.test/) | never | checked | Post 2025-12-30 |\n| [D](https://d.test/) | never | checked | Post 2025-12-30 |" }]);
+  const pick = type => choose(all, seen, { type, everyRun: ["Feeds"], rotate: 2 });
+  assert.deepEqual(pick("discovery").map(s => s.name), ["A", "C", "D"], "a blocked visit does not count as a turn");
+  assert.equal(pick("weekly-review").length, 4);
+
+  const blank = template({ type: "discovery", stamp: "now", commit: "abc", chosen: pick("discovery"), seen });
+  assert.equal(problems(blank).length, 5);
+  const done = blank.replace("TODO | TODO", "checked | v1, 2026-01-02").replace("TODO | TODO", "blocked: 403 | ").replace("TODO | TODO", "checked | Post, 2026-01-01").replaceAll("\nTODO\n", "\nNone\n");
+  assert.deepEqual(problems(done), []);
+  assert.deepEqual(problems(done.replaceAll("\n", "\r\n")), []);
+  assert.equal(problems(done.replace("v1, 2026-01-02", "v1")).length, 1, "no date");
+  assert.equal(problems(done.replace(/\| \[C\].*\n/, "")).length, 1, "a removed source");
+  assert.ok(sources(readFileSync(config.watchlist, "utf8")).some(s => config.everyRun.includes(s.area)));
 });

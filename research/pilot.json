@@ -6,5 +6,9 @@
   "priorities": ["low","medium","high","critical"],
   "stages": ["discovered","investigating","documented","evaluating","ready-for-review","approved","implemented","validated","deferred","rejected"],
   "limit": 3,
-  "staleDays": 30
+  "staleDays": 30,
+  "watchlist": "research/watchlist.md",
+  "reports": ".agent-work/research",
+  "everyRun": ["Release feeds"],
+  "rotate": 3
 }

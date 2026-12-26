@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Generate each research run's source checklist and check the report with a script | A small model ran two searches, skipped the report and called the run finished. A script can tell that a row is empty, though it cannot prove a page was read. |
 | 2026-12-26 | Let scheduled research fast-forward a clean main before it starts | A run stopped without a report because one merge had left the checkout behind. Fast-forwarding cannot discard work, and any other state still blocks publishing. |
 | 2026-12-25 | Default to direct execution, moderate effort and compact launch packets with the latest evidence and approvals | A new pass can reuse acceptance criteria without replaying every failure. Hosts retain control of model availability and context. |
 | 2026-12-25 | Share two cooperative foreground slots and a manual quota stop independently of build locks | Owners, helpers and trials can compete for the same allowance even when they use different projects. |
