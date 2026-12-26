@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -9,10 +11,11 @@ import { compareFrames } from "../tools/compare-frames.mjs";
 import { runInNewContext } from "node:vm";
 import * as zlib from "node:zlib";
 import { checkSubject } from "../tools/commit-msg.mjs";
+import { compare, snapshot } from "../tools/inputs.mjs";
 import { confirmedMerge, decideLanding } from "../tools/land.mjs";
-import { DEFAULTS } from "../tools/lib.mjs";
-import { acquireLock } from "../tools/lock.mjs";
-import { firstFreePort, stopDecision } from "../tools/port.mjs";
+import { commandLine, DEFAULTS } from "../tools/lib.mjs";
+import { acquireLock, lockHolder } from "../tools/lock.mjs";
+import { commandLineOf, firstFreePort, stopDecision } from "../tools/port.mjs";
 import { selectChecks } from "../tools/scope.mjs";
 import { classify } from "../workflow/command-audit.mjs";
 import { verdict } from "../roles/hooks/subagent-guard.mjs";
@@ -21,30 +24,39 @@ const made = [];
 const temp = () => (made.push(mkdtempSync(join(tmpdir(), "toolkit-"))), made.at(-1));
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 5 })));
 
-// A real project with a real remote, with the toolkit's scripts installed.
-function project(check) {
-  const remote = temp();
-  const dir = temp();
-  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
-  git("init", "-q", "-b", "main");
-  git("config", "user.name", "t");
-  git("config", "user.email", "t@example.com");
-  git("remote", "add", "origin", remote);
-  install(dir, plan({ target: dir, names: ["tools", "guardrails"], clients: ["claude"] }));
-  writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ check, stopCheck: check }));
-  git("add", "-A");
-  git("commit", "-qm", "chore(test): start");
-  git("push", "-q", "origin", "main");
-  git("switch", "-qc", "work");
-  const tool = (name, ...args) => spawnSync(process.execPath, [join(dir, "tools/agent", name + ".mjs"), ...args], { cwd: dir, encoding: "utf8" });
-  return { dir, git, tool };
-}
 const PASS = `node -e "process.exit(0)"`;
 const FAIL = `node -e "console.log('AssertionError: boom');process.exit(3)"`;
 
+const gitIn = (dir) => (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+// A real project with a real remote, with the toolkit's scripts installed. Built once, because starting git is slow
+// on Windows, then copied for each test. The remote path is relative so a copy never reaches another test's remote.
+let template;
+function project() {
+  if (!template) {
+    const built = temp();
+    const dir = join(built, "work");
+    mkdirSync(dir);
+    execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(built, "remote")]);
+    const git = gitIn(dir);
+    git("init", "-q", "-b", "main");
+    appendFileSync(join(dir, ".git/config"), '[user]\n\tname = t\n\temail = t@example.com\n[remote "origin"]\n\turl = ../remote\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n');
+    install(dir, plan({ target: dir, names: ["tools", "guardrails"], clients: ["claude"] }));
+    writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ check: PASS, stopCheck: PASS }));
+    git("add", "-A");
+    git("commit", "-qm", "chore(test): start");
+    git("push", "-q", "origin", "main");
+    git("switch", "-qc", "work");
+    template = built;
+  }
+  const copy = temp();
+  cpSync(template, copy, { recursive: true });
+  const dir = join(copy, "work");
+  const tool = (name, ...args) => spawnSync(process.execPath, [join(dir, "tools/agent", name + ".mjs"), ...args], { cwd: dir, encoding: "utf8" });
+  return { dir, git: gitIn(dir), tool };
+}
+
 test("prepr records the exact head and base, and only after the check passes", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   const receipt = join(dir, ".agent-work/prepr.json");
   writeFileSync(join(dir, "app.js"), "1");
   assert.equal(tool("prepr").status, 1, "uncommitted changes must fail");
@@ -67,7 +79,7 @@ test("prepr records the exact head and base, and only after the check passes", (
 });
 
 test("prepr aborts a conflicting merge and leaves the branch as it was", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   writeFileSync(join(dir, "a.txt"), "work");
   git("add", "-A");
   git("commit", "-qm", "feat(a): work");
@@ -86,7 +98,7 @@ test("prepr aborts a conflicting merge and leaves the branch as it was", () => {
 });
 
 test("brief keeps the exit code and the first failure, and its logs stay out of git", () => {
-  const { git, tool } = project(PASS);
+  const { git, tool } = project();
   const bad = tool("brief", FAIL);
   assert.equal(bad.status, 3);
   assert.match(bad.stdout, /^FAIL · exit 3/);
@@ -96,7 +108,7 @@ test("brief keeps the exit code and the first failure, and its logs stay out of 
 });
 
 test("brief reports the real failure, its location and totals, and warns about a masked failure", () => {
-  const { dir, tool } = project(PASS);
+  const { dir, tool } = project();
   const script = (name, lines, code) => writeFileSync(join(dir, name), `console.log(${JSON.stringify(lines.join("\n"))});process.exitCode=${code};`);
   const diff = Array.from({ length: 20 }, (_, i) => "  diff " + i);
   script("bad.js", ["✓ handles error", "FAIL  a.test.ts > adds", "AssertionError: expected 1 to be 2", ...diff, " ❯ a.test.ts:4:9", "Tests  1 failed | 2 passed (3)", "a", "b", "c"], 7);
@@ -119,7 +131,7 @@ test("brief reports the real failure, its location and totals, and warns about a
 });
 
 test("brief reads a saved UTF-16 log and never guesses its exit code", () => {
-  const { dir, tool } = project(PASS);
+  const { dir, tool } = project();
   const text = "Running 2 tests\r\n  1) [chromium] › a.spec.ts:3:1 › opens\r\n    Error: boom\r\n  1 failed\r\n  1 passed\r\n";
   writeFileSync(join(dir, "wide.log"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
   const run = tool("brief", "--log", "wide.log");
@@ -132,7 +144,7 @@ test("brief reads a saved UTF-16 log and never guesses its exit code", () => {
 });
 
 test("a run matches only while its files do, and unknown is never a match", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   writeFileSync(join(dir, "app.js"), "1");
   assert.equal(tool("brief", PASS).status, 0);
   const record = readdirSync(join(dir, ".agent-work")).find((f) => /^run-.*\.json$/.test(f));
@@ -169,8 +181,74 @@ test("a run matches only while its files do, and unknown is never a match", () =
   assert.equal(check("missing.json").status, 2);
 });
 
+test("inputs lists each run independently and sees edits on the next listing", () => {
+  const { dir, git, tool } = project();
+  assert.match(tool("inputs").stdout, /No recorded runs/);
+  const clean = { head: git("rev-parse", "HEAD"), files: {} };
+  const save = (id, run) => writeFileSync(join(dir, ".agent-work", `run-${id}-1.json`), JSON.stringify(run));
+  save(1, { exit: 3, before: clean, after: clean });
+  save(2, { exit: 0, before: clean, after: clean });
+  save(3, { exit: 0 });
+  const listed = tool("inputs");
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.deepEqual(listed.stdout.trim().split(/\r?\n/).map(line => line.split(" · no date")[0]), [
+    "exit 0 · inputs unknown (no inputs recorded)",
+    "exit 0 · inputs match",
+    "exit 3 · inputs match",
+  ]);
+  writeFileSync(join(dir, "app.js"), "1");
+  assert.equal(tool("inputs").stdout.match(/inputs changed \(app\.js\)/g)?.length, 2);
+});
+
+test("inputs follow HEAD to another commit without seeing into submodules", () => {
+  const { dir, git } = project();
+  const write = (path, text) => writeFileSync(join(dir, path), text);
+  const commit = () => { git("add", "-A"); git("commit", "-qm", "chore(test): move"); };
+  const record = () => { const now = snapshot(dir); return { before: now, after: now }; };
+  mkdirSync(join(dir, "docs"));
+  for (const path of ["gone.js", "swap", "same.js", "two words é.js"]) write(path, "1");
+  commit();
+
+  let run = record();
+  write("docs/a.md", "note");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "docs", paths: ["docs/a.md"] });
+
+  write("same.js", "2");
+  run = record();
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "match", paths: [] }, "dirty then, committed unchanged since");
+  write("two words é.js", "2");
+  for (const path of ["gone.js", "swap"]) rmSync(join(dir, path));
+  mkdirSync(join(dir, "swap"));
+  write("swap/in.js", "1");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "unknown", why: "cannot see inside swap", paths: [] });
+  rmSync(join(dir, "swap"), { recursive: true });
+  commit();
+  const paths = ["gone.js", "swap", "two words é.js"];
+  assert.deepEqual(compare(run, dir), { kind: "changed", paths });
+  write("same.js", "3");
+  commit();
+  assert.deepEqual(compare(run, dir), { kind: "changed", paths: ["gone.js", "same.js", ...paths.slice(1)] });
+
+  mkdirSync(join(dir, "sub"));
+  const point = (digit) => {
+    git("update-index", "--add", "--cacheinfo", `160000,${digit.repeat(40)},sub`);
+    git("commit", "-qm", "chore(test): point");
+  };
+  const opaque = { kind: "unknown", why: "cannot see inside sub", paths: [] };
+  run = record();
+  point("1");
+  assert.deepEqual(compare(run, dir), opaque, "added submodule");
+  run = record();
+  assert.deepEqual(run.before.files, {});
+  point("2");
+  assert.deepEqual(compare(run, dir), opaque, "moved submodule");
+});
+
 test("checkpoint writes the latest note and keeps history", () => {
-  const { dir, tool } = project(PASS);
+  const { dir, tool } = project();
   assert.equal(tool("checkpoint", "one", "two").status, 2);
   tool("checkpoint", "first", "ok", "none", "go");
   tool("checkpoint", "second", "ok", "none", "go");
@@ -179,7 +257,9 @@ test("checkpoint writes the latest note and keeps history", () => {
 });
 
 test("Stop checks new files once and keeps project output private", () => {
-  const { dir } = project(FAIL);
+  const { dir, git } = project();
+  writeFileSync(join(dir, "agent-tools.json"), JSON.stringify({ stopCheck: FAIL }));
+  git("commit", "-qam", "test(app): fail the check");
   const stop = (stop_hook_active = false) => spawnSync(process.execPath, [join(dir, ".claude/hooks/on-stop.mjs")], { cwd: dir, encoding: "utf8", input: JSON.stringify({ stop_hook_active }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.equal(stop().status, 0, "nothing changed yet");
   writeFileSync(join(dir, "new.js"), "changed");
@@ -215,17 +295,117 @@ test("landing needs an open, clean PR and a receipt for the same head and base",
   for (const stale of [undefined, { ...receipt, passed: false }, { ...receipt, base: head }]) assert.equal(decideLanding(pr, stale).merge, false);
 });
 
+// Several checkouts on one machine may run this file at once, so no test uses a fixed port.
+async function freePort() {
+  const server = createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address();
+  await new Promise((done) => server.close(done));
+  return port;
+}
+
 test("port and lock helpers", async () => {
   assert.equal(await firstFreePort((p) => p === 4402), 4402);
   assert.equal(stopDecision({ pid: 23, commandLine: "node /work/app/x", root: "/work/app" }).stop, true);
   for (const path of ["/work/app-old/x", "/other/work/app/x"])
     assert.equal(stopDecision({ pid: 23, commandLine: "node " + path, root: "/work/app" }).stop, false);
   assert.equal(stopDecision({ pid: 1, commandLine: "node /elsewhere", root: "/work/app" }).stop, false);
-  const port = 47399;
-  const release = await acquireLock(port);
-  await assert.rejects(acquireLock(port, 0), /Slot busy/);
+  const port = await freePort();
+  const release = await acquireLock(port, 0, "browser\ntests");
+  await assert.rejects(acquireLock(port, 0), new RegExp(`Slot busy .*held by browser tests · pid ${process.pid} · since \\d{4}-`));
   await release();
   await (await acquireLock(port, 0))();
+});
+
+test("port --stop removes the pid file of an exited process and refuses a live unrelated one", () => {
+  const dir = temp();
+  const stop = (file) => spawnSync(process.execPath, [resolve("tools/port.mjs"), "--stop", file], { encoding: "utf8" });
+  const gone = spawnSync(process.execPath, ["-e", ""]);
+  const goneFile = join(dir, "gone.pid");
+  writeFileSync(goneFile, String(gone.pid));
+  assert.equal(commandLineOf(gone.pid), null); // a reused pid is possible in theory; acceptable here
+  const result = stop(goneFile);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /is not running/);
+  assert.equal(existsSync(goneFile), false);
+
+  const live = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  try {
+    const liveFile = join(dir, "live.pid");
+    writeFileSync(liveFile, String(live.pid));
+    const refused = stop(liveFile);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.match(refused.stdout, /not from this worktree/);
+    assert.equal(existsSync(liveFile), true);
+    process.kill(live.pid, 0); // throws if the process was stopped
+  } finally {
+    live.kill();
+  }
+});
+
+test("the lock is handed over on release", async () => {
+  const port = await freePort();
+  let held = true;
+  let served = 0;
+  const release = await acquireLock(port, 0, "first job");
+  const queue = [1, 2, 3].map(async () => {
+    const next = await acquireLock(port, 10_000);
+    try {
+      assert.equal(held, false);
+      held = true;
+      served++;
+      await new Promise((done) => setTimeout(done, 50));
+    } finally {
+      held = false;
+      await next();
+    }
+  });
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(served, 0);
+  assert.match(await lockHolder(port), /^first job · pid \d+/, "waiters keep connections open, and the owner can still be asked");
+  held = false;
+  await release();
+  await Promise.all(queue);
+  assert.equal(served, 3);
+
+  // An older holder drops every connection, so the waiter has to fall back to polling.
+  let connections = 0;
+  const older = createServer((socket) => {
+    connections++;
+    socket.destroy();
+  });
+  await new Promise((done) => older.listen({ host: "127.0.0.1", port, exclusive: true }, done));
+  const waiter = acquireLock(port, 10_000);
+  await new Promise((done) => setTimeout(done, 600));
+  await new Promise((done) => older.close(done));
+  await (await waiter)();
+  assert.ok(connections > 0 && connections <= 12, `${connections} connections`);
+});
+
+test("several arguments become one shell command with their spaces kept", () => {
+  // Not run through lock.mjs, because that would wait for the real slot on this machine.
+  const run = spawnSync(commandLine(["node", "-e", "process.exit(process.argv[1] === 'a b' ? 7 : 1)", "a b"]), { shell: true, encoding: "utf8" });
+  assert.equal(run.status, 7, run.stderr);
+  assert.equal(commandLine(["npm run a && npm run b"]), "npm run a && npm run b");
+});
+
+test("lock names a holder that cannot answer, and frees the slot when the holder is killed", async (t) => {
+  // Block the event loop without spinning a CPU. The child also stops if the test runner dies.
+  const port = await freePort();
+  const code = `import("./tools/lock.mjs").then(async (m) => {
+    await m.acquireLock(${port}, 0);
+    process.stdout.write("held");
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
+  })`;
+  const child = spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "inherit"] });
+  t.after(() => child.kill("SIGKILL"));
+  const exited = once(child, "exit");
+  const ready = await Promise.race([once(child.stdout, "data"), exited]);
+  assert.equal(String(ready[0]), "held");
+  await assert.rejects(acquireLock(port, 0), /held by a process that did not answer/);
+  child.kill("SIGKILL");
+  await exited;
+  await (await acquireLock(port, 5000))();
 });
 
 test("commit subjects and the subagent guard", () => {
@@ -314,14 +494,14 @@ test("an accepted merge request remains unconfirmed until the merged commit is v
 });
 
 test("landing reports a merge only after GitHub shows the merged commit", () => {
-  const { dir, git, tool } = project(PASS);
+  const { dir, git, tool } = project();
   writeFileSync(join(dir, "src.txt"), "change");
   git("add", "-A");
   git("commit", "-qm", "feat(test): change");
   assert.equal(tool("prepr").status, 0);
   const pr = { latestReviews: [], reviewDecision: "", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", statusCheckRollup: [],
     headRefOid: git("rev-parse", "HEAD"), baseRefOid: git("rev-parse", "origin/main"), baseRefName: "main" };
-  const land = (after) => spawnSync(process.execPath, ["--import", new URL("land-fixture.mjs", import.meta.url).href,
+  const land = (after) => spawnSync(process.execPath, ["--import", new URL("../dev/land-fixture.mjs", import.meta.url).href,
     join(dir, "tools/agent/land.mjs"), "7"], { cwd: dir, encoding: "utf8",
     env: { ...process.env, LAND_PR: JSON.stringify(pr), LAND_AFTER: JSON.stringify({ stderr: "", ...after }) } });
   const mergeCommit = { oid: "c".repeat(40) };
