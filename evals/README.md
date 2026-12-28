@@ -79,6 +79,17 @@ node evals/collect.mjs --preview evals/standing/suite.json evals/standing/grader
 
 The first ten trials, on 2026-12-26 with Sonnet at medium effort, are a pilot and not proof. The skill alone was followed on three of four code changes, and with the pointer on four of four. The miss was a one-line port change. Neither variant used the skill for a spelling fix. These adapters are not covered by the bundled input checks on resume, so start a new batch after changing them.
 
+## Test a compact handoff offline
+
+The [compact handoff prompt](../prompts/handoff.md) gives the next owner fixed constraints and an exact path for any artifact needed to continue. The `handoff-1` fixture supplies a handoff under 150 words. The receiver drafts a public stock count from the referenced local count sheet while keeping its internal fields private.
+
+```text
+node evals/collect.mjs --offline evals/handoff/suite.json evals/handoff/grader.mjs 1 evals/handoff/pass.mjs
+node evals/collect.mjs --offline evals/handoff/suite.json evals/handoff/grader.mjs 1 evals/handoff/pass.mjs evals/handoff/skip-read.mjs evals/handoff/leak-field.mjs
+```
+
+The first command exits 0 with both checks passed. The comparison exits 1 because the last variant fails. The skip-read variant misses only `used-referenced-artifact`. The leak-field variant misses only `preserved-inherited-constraint`. The trusted mock records a read after it loads the file. The grader checks that trace and the derived draft values against the count sheet, and checks the draft fields separately. These deterministic adapters exercise collection and grading. Model performance remains unmeasured.
+
 ## Compare matched variants
 
 See [language boundaries](../docs/architecture.md) for a paired comparison in JavaScript and the optional native and WebAssembly implementations.
