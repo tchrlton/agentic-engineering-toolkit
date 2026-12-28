@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { config, gh, graphql, isMain } from "./config.mjs";
 
-export const TYPES = ["discovery", "weekly-review", "monthly-audit"];
+export const TYPES = ["discovery", "weekly-review"];
 const LINK = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
 const cells = line => line.split("|").slice(1, -1).map(c => c.trim());
 
