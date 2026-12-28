@@ -1,6 +1,3 @@
-import { mock } from "./mock.mjs";
+import { mock, stockDraft } from "./mock.mjs";
 
-mock(readCount => {
-  const { sku, onHand, reserved } = readCount();
-  return { sku, quantity: onHand - reserved };
-});
+mock(stockDraft);
