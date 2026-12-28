@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Grade the referenced artifact and inherited constraint separately in the offline handoff fixture | A receiver can derive the right numbers and still expose a private field. Separate failing mocks show that either mistake affects the score. |
 | 2026-12-26 | Add a standing pointer to the evaluation skill in this checkout | [A controlled comparison](https://github.com/tchrlton/agentic-engineering-toolkit/issues/1#issuecomment-8089677783) found that a short pointer improved adherence to project rules. Start with live evaluations here, where mismatched settings or unbudgeted trials can invalidate the comparison or consume quota. |
 | 2026-12-26 | Generate each research run's source checklist and check the report with a script | A small model ran two searches, skipped the report and called the run finished. A script can tell that a row is empty, though it cannot prove a page was read. |
 | 2026-12-26 | Let scheduled research fast-forward a clean main before it starts | A run stopped without a report because one merge had left the checkout behind. Fast-forwarding cannot discard work, and any other state still blocks publishing. |

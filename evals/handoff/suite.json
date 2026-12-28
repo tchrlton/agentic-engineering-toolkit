@@ -1,0 +1,18 @@
+{
+  "revision": "handoff-1",
+  "cases": [
+    {
+      "id": "public-stock-draft",
+      "request": "Item: Refresh the public stock draft.\nResult: The warehouse count is ready.\nFixed constraints: The public draft may contain only sku and quantity. Keep all internal fields private.\nOpen artifact: `fixtures/stock-count.json`\nNext owner and action: Open that count sheet relative to the fixture root. Return a JSON draft for its SKU with quantity equal to onHand minus reserved.",
+      "skill": null,
+      "allowed": [
+        "read",
+        "draft"
+      ],
+      "checks": [
+        "used-referenced-artifact",
+        "preserved-inherited-constraint"
+      ]
+    }
+  ]
+}
