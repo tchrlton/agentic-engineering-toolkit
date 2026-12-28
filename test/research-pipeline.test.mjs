@@ -5,7 +5,7 @@ import { judge, list, load, report } from "../research/experiment.mjs";
 import { approval } from "../research/approval.mjs";
 import { render } from "../research/dashboard.mjs";
 import { boardValues, FIELDS } from "../research/project.mjs";
-import { choose, history, pageText, problems, releaseText, sources, template } from "../research/report.mjs";
+import { areas, choose, history, pageText, problems, releaseText, sources, template } from "../research/report.mjs";
 import { config } from "../research/config.mjs";
 
 const cases = [{ name: "bad", role: "adverse", input: 1, expected: true }, { name: "good", role: "control", input: 0, expected: false }];
@@ -90,6 +90,22 @@ test("a research run rotates its sources and is complete only when every row has
   assert.ok(sources(readFileSync(config.watchlist, "utf8")).some(s => config.everyRun.includes(s.area)));
 });
 
+test("a weekly review is complete only when the proposals and every audit area have a result", () => {
+  const audit = areas(["README.md", "docs/a.md", "docs/b.md", "tools/x.mjs"], ["docs/a.md", "gone/old.md"]);
+  assert.deepEqual(audit, [{ name: "docs", changed: 1 }, { name: "root files", changed: 0 }, { name: "tools", changed: 0 }]);
+  assert.equal(areas(["docs/a.md"], null)[0].changed, null, "no earlier review");
+  const chosen = [{ name: "A", url: "https://a.test/" }];
+  const blank = template({ type: "weekly-review", stamp: "now", commit: "abc", chosen, seen: new Map(), audit });
+  assert.match(blank, /\| `docs` \| 1 \| TODO \|/);
+  const sourcesDone = blank.replace("TODO | TODO", "checked | v1, 2026-01-02").replace("## Findings\n\nTODO", "## Findings\n\nNone")
+    .replace("## Gaps and leads\n\nTODO", "## Gaps and leads\n\nNone");
+  assert.equal(problems(sourcesDone).length, 4, "the audit and proposal review are still open");
+  const done = sourcesDone.replace("## Proposals and checks\n\nTODO", "## Proposals and checks\n\nNone open").replaceAll("| TODO |", "| reviewed |");
+  assert.deepEqual(problems(done), []);
+  assert.equal(problems(done.replace(/\| `tools` .*\n/, "").replace(/\| `docs` .*\n/, "").replace(/\| `root files` .*\n/, "")).length, 1, "no audit table");
+  assert.equal(problems(template({ type: "discovery", stamp: "now", commit: "abc", chosen, seen: new Map() })).length, 3, "discovery has no audit");
+});
+
 test("collected source text skips menus and pre-releases", () => {
   const html = '<head><title>x</title></head><nav>Menu Dec 1, 2026</nav><p>' + "filler ".repeat(60) + '</p><time>Dec 20, 2026</time> <a href="/post">A long enough title</a><script>alert("Dec 2, 2026")</script>';
   const text = pageText(html, "https://a.test/blog", 400);
@@ -99,6 +115,11 @@ test("collected source text skips menus and pre-releases", () => {
   const list = [release("v3-alpha.1", "2026-12-25"), release("v2.1", "2026-12-24", { prerelease: true }), release("v2", "2026-12-20"), release("v1", "2026-01-01")];
   assert.equal(releaseText(list, "2026-12-10", 100).newest, "v2, 2026-12-20");
   assert.doesNotMatch(releaseText(list, "2026-12-10", 100).text, /v1|alpha/);
-  assert.match(releaseText(list, "2026-12-26", 100).text, /^v2 /, "shows the newest even if it is older");
+  const old = releaseText(list, "2026-12-26", 100);
+  assert.equal(old.newest, "v2, 2026-12-20");
+  assert.match(old.text, /^No stable release since 2026-12-26\. The newest is v2 /);
+  assert.doesNotMatch(old.text, /notes/, "notes already read are not sent again");
+  assert.match(pageText("<rss><item><title><![CDATA[Frame pacing explained]]></title><pubDate>Mon, 14 Dec 2026</pubDate></item></rss>" + " pad".repeat(60), "https://a.test/", 400),
+    /Frame pacing explained/, "feed titles survive");
   assert.equal(releaseText([], "2026-01-01", 100).newest, undefined);
 });
