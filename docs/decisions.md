@@ -56,3 +56,4 @@
 | 2026-12-25 | Read local transcript records at newline byte boundaries | A small initial read lets unrelated files close early. Decoding each complete record preserves Unicode separators inside strings and keeps JSON validation. |
 | 2026-12-25 | Index guide chapters on first search | Reusing normalized text and heading links avoids repeated DOM scans and keeps indexing off the startup path. Refresh affected chapters after route selection or path label changes. |
 | 2026-12-26 | Flag mismatched requested effort without failing the run | Two trials can share a model and differ in effort. A separate field keeps existing scores valid, and unrecorded effort stays unknown instead of being guessed. |
+| 2026-12-28 | Budget the offline handoff in characters and grade the retained instruction separately | The same receiver can follow a later automated request and still compute the right value. A fixed limit keeps this failure reproducible without a model tokenizer. |
