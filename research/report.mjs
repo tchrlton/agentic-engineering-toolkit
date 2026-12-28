@@ -1,7 +1,8 @@
 // The checklist and completeness check for a scheduled research run.
 //   node research/report.mjs start discovery     lists the sources this run must cover and collects their current text
+//   node research/report.mjs start weekly-review also lists each toolkit area for the audit, with its changes since the last review
 //   node research/report.mjs check <report.md>   fails until every source has a result and nothing is left to fill in
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { config, gh, graphql, isMain } from "./config.mjs";
@@ -45,22 +46,23 @@ const DATED = /\b(\d{4}-\d{2}-\d{2}|(\d{1,2} )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|
 
 // Page text from the first date onwards, which skips menus. Longer links keep their address so an article can be opened.
 export function pageText(html, base, limit) {
-  const text = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|svg|head|nav)\b[\s\S]*?<\/\1>/gi, " ")
+  // Feeds wrap titles in CDATA, which would otherwise be stripped as one tag.
+  const text = html.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|svg|head|nav)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<a\b[^>]*?href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) =>
       label.replace(/<[^>]+>/g, " ").trim().length > 15 && URL.canParse(href, base) ? ` ${label} (${new URL(href, base)}) ` : ` ${label} `)
     .replace(/<[^>]+>/g, " ").replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, " ").replace(/\s+/g, " ").trim();
   return text.slice(Math.max(0, text.search(DATED) - 200)).slice(0, limit);
 }
 
-// Stable releases since a date, or the newest one when nothing is that recent.
+// Stable releases since a date. When nothing is that recent, only the newest one's name, because its notes were read before.
 export function releaseText(releases, since, limit) {
   const stable = releases.filter(r => !r.draft && !r.prerelease && !/alpha|beta|nightly|-rc/i.test(r.tag_name));
   if (!stable.length) return { text: "No stable releases listed." };
   const recent = stable.filter(r => r.published_at.slice(0, 10) >= since);
-  const shown = recent.length ? recent : stable.slice(0, 1);
-  const each = Math.floor(limit / shown.length);
-  return { newest: `${stable[0].tag_name}, ${stable[0].published_at.slice(0, 10)}`,
-    text: shown.map(r => `${r.tag_name} (${r.published_at.slice(0, 10)}) ${r.html_url}\n${(r.body ?? "").trim().slice(0, each)}`).join("\n\n") };
+  const newest = `${stable[0].tag_name}, ${stable[0].published_at.slice(0, 10)}`;
+  if (!recent.length) return { newest, text: `No stable release since ${since}. The newest is ${stable[0].tag_name} (${stable[0].published_at.slice(0, 10)}) ${stable[0].html_url}` };
+  const each = Math.floor(limit / recent.length);
+  return { newest, text: recent.map(r => `${r.tag_name} (${r.published_at.slice(0, 10)}) ${r.html_url}\n${(r.body ?? "").trim().slice(0, each)}`).join("\n\n") };
 }
 
 async function collect({ url }, since, limit) {
@@ -77,7 +79,7 @@ async function collect({ url }, since, limit) {
       return { newest: `${commits[0].what.replaceAll("|", "/").slice(0, 80)}, ${commits[0].on}`,
         text: commits.filter((c, i) => !i || c.on >= since).map(c => c.on + " " + c.what).join("\n").slice(0, limit) };
     }
-    const response = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { "user-agent": "Mozilla/5.0 (compatible; research-reader)" } });
+    const response = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { "user-agent": "Mozilla/5.0 (compatible; research-reader)", "accept-language": "en" } });
     if (!response.ok) return { blocked: "HTTP " + response.status };
     const text = pageText(await response.text(), url, limit);
     return text.length < 200 ? { blocked: "the page has no readable text without a browser" } : { text };
@@ -86,7 +88,29 @@ async function collect({ url }, since, limit) {
   }
 }
 
-export const template = ({ type, stamp, commit, chosen, seen, got = new Map() }) => `# ${type} ${stamp}
+// Top-level folders, plus the files at the root, with how many files changed since the last weekly review.
+export function areas(paths, changed) {
+  const area = p => p.includes("/") ? p.split("/")[0] : "root files";
+  const counts = new Map([...new Set(paths.map(area))].sort().map(a => [a, changed ? 0 : null]));
+  for (const p of changed ?? []) if (counts.has(area(p))) counts.set(area(p), counts.get(area(p)) + 1);
+  return [...counts].map(([name, n]) => ({ name, changed: n }));
+}
+
+const auditTable = (audit, base) => `
+## Proposals and checks
+
+TODO
+
+## Audit
+
+${base ? `Changes are counted from commit ${base}.` : "No earlier commit to compare with, so every area needs a full review."}
+
+| Area | Files changed since that commit | Result |
+|---|---|---|
+${audit.map(a => `| \`${a.name}\` | ${a.changed ?? "first audit"} | TODO |`).join("\n")}
+`;
+
+export const template = ({ type, stamp, commit, chosen, seen, got = new Map(), audit, base }) => `# ${type} ${stamp}
 
 Checked against commit ${commit}.
 
@@ -102,7 +126,7 @@ TODO
 ## Gaps and leads
 
 TODO
-`;
+${audit ? auditTable(audit, base) : ""}`;
 
 export function problems(text) {
   const found = [], list = rows(text), expected = Number(/<!-- sources:(\d+) -->/.exec(text)?.[1]);
@@ -113,7 +137,13 @@ export function problems(text) {
     else if (!/\d{4}-\d{2}-\d{2}/.test(newest)) found.push(`${url}: name the newest item with its date as YYYY-MM-DD`);
   }
   if (list.length && list.every(r => r.result.startsWith("blocked"))) found.push("every source was blocked, so nothing was checked");
-  for (const heading of ["Findings", "Gaps and leads"]) {
+  const weekly = /^# weekly-review /.test(text);
+  if (weekly) {
+    const audit = text.replace(/\r/g, "").split("\n## Audit\n")[1]?.split("\n## ")[0].split("\n").filter(l => l.startsWith("| `")) ?? [];
+    if (!audit.length) found.push("the audit table is missing");
+    for (const line of audit) if (!/^(?!TODO$)\S/.test(cells(line)[2] ?? "")) found.push(`audit ${cells(line)[0]}: write the result`);
+  }
+  for (const heading of ["Findings", "Gaps and leads", ...(weekly ? ["Proposals and checks"] : [])]) {
     const body = text.replace(/\r/g, "").split(`\n## ${heading}\n`)[1]?.split("\n## ")[0].trim();
     if (!body || body === "TODO") found.push(`"${heading}" is not filled in. Write "None" if that is the answer`);
   }
@@ -134,12 +164,24 @@ if (isMain(import.meta.url)) {
     const chosen = choose(sources(readFileSync(config.watchlist, "utf8")), seen, { type: value, ...config });
     const now = new Date().toISOString();
     const file = join(dir, `${now.slice(0, 19).replaceAll(":", "")}Z-${value}.md`);
-    const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+    const git = args => execFileSync("git", args, { encoding: "utf8" }).trim();
+    const commit = git(["rev-parse", "--short", "HEAD"]);
+    let audit, base;
+    if (value === "weekly-review") {
+      // Compare with the commit the latest completed weekly review checked, else the last full audit's baseline, else a week ago, so unchanged areas need only a quick look.
+      base = earlier.filter(r => /^# weekly-review /.test(r.text) && !problems(r.text).length).sort((a, b) => b.day.localeCompare(a.day))
+        .map(r => /Checked against commit ([0-9a-f]+)/.exec(r.text)?.[1]).find(Boolean)
+        ?? /Baseline `([0-9a-f]{7,40})`/.exec(existsSync("research/coverage.md") ? readFileSync("research/coverage.md", "utf8") : "")?.[1]
+        ?? git(["rev-list", "-1", "--before=7.days", "HEAD"]).slice(0, 7);
+      let changed = null;
+      try { if (base) changed = git(["diff", "--name-only", base, "HEAD"]).split("\n").filter(Boolean); } catch { base = undefined; }
+      audit = areas(git(["ls-files"]).split("\n"), changed);
+    }
     // Fourteen days back for a new source, otherwise two days before its last check.
     const since = url => day(new Date(seen.has(url) ? Date.parse(seen.get(url)) - 2 * 864e5 : Date.now() - 14 * 864e5));
     const limit = chosen.length > 10 ? 5000 : 8000;
     const got = new Map(await Promise.all(chosen.map(async s => [s.url, await collect(s, since(s.url), limit)])));
-    writeFileSync(file, template({ type: value, stamp: now.slice(0, 16).replace("T", " ") + " UTC", commit, chosen, seen, got }), { flag: "wx" });
+    writeFileSync(file, template({ type: value, stamp: now.slice(0, 16).replace("T", " ") + " UTC", commit, chosen, seen, got, audit, base }), { flag: "wx" });
     // One file per source, because tools cut off long output and a run then misses the later sources.
     const folder = file.replace(/\.md$/, "-sources");
     mkdirSync(folder);

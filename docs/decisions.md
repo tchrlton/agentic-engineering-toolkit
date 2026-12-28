@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-27 | List each area in the weekly review's report, with its changed files since the last completed review, and fail the check until every area has a result | The brief asked for a full audit, but the check only covered sources, so a run could skip the audit and still print "Complete". Counting changes lets unchanged areas take one line, which keeps one weekly run finishable. |
 | 2026-12-27 | Fold the monthly audit into the weekly review | The toolkits change more in a week than the monthly cadence assumed, and the monthly schedule started a run every Sunday that stopped after the 7th. One weekly run now reviews proposals and audits every area. |
 | 2026-12-26 | Grade the referenced artifact and inherited constraint separately in the offline handoff fixture | A receiver can derive the right numbers and still expose a private field. Separate failing mocks show that either mistake affects the score. |
 | 2026-12-26 | Add a standing pointer to the evaluation skill in this checkout | [A controlled comparison](https://github.com/tchrlton/agentic-engineering-toolkit/issues/1#issuecomment-8089677783) found that a short pointer improved adherence to project rules. Start with live evaluations here, where mismatched settings or unbudgeted trials can invalidate the comparison or consume quota. |
