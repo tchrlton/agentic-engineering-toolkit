@@ -25,6 +25,7 @@
 - [prompts/handoff.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/handoff.md)
 - [prompts/hard-rule-inventory.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/hard-rule-inventory.md)
 - [prompts/helper-brief.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/helper-brief.md)
+- [prompts/javascript-performance.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/javascript-performance.md)
 - [prompts/long-task-brief.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/long-task-brief.md)
 - [prompts/milestone-review.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/milestone-review.md)
 - [prompts/model-choice.md](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/prompts/model-choice.md)

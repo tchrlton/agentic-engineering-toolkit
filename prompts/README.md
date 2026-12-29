@@ -1,6 +1,6 @@
 # Prompts and templates
 
-Copy the block, fill in the angle brackets. For prompts from other people, see [Goated prompts](goated/README.md).
+Copy the block and fill in the angle brackets. See also [Goated prompts](goated/README.md).
 
 | Prompt | Use it to |
 |---|---|
@@ -14,6 +14,7 @@ Copy the block, fill in the angle brackets. For prompts from other people, see [
 | [Session closeout](session-closeout.md) | End a session |
 | [Hard-rule inventory](hard-rule-inventory.md) | Find rules to turn into enforcement |
 | [Evidence-based audit](evidence-audit.md) | Review something from evidence |
+| [JavaScript tooling performance](javascript-performance.md) | Apply the VoidZero playbook and measure which changes help |
 | [Milestone review](milestone-review.md) | Decide whether a milestone is done |
 | [Model choice note](model-choice.md) | Record why a model was chosen |
 | [Outcome scorecard](outcome-scorecard.md) | Compare two ways of working |
