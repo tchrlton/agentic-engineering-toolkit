@@ -19,6 +19,7 @@
   {"group":"Toolkit","title":"Everyday diff prompts","file":"prompts/goated/everyday-diff-prompts.md"},
   {"group":"Toolkit","title":"Evaluating a skill","file":"docs/evaluating-skills.md"},
   {"group":"Workflow","title":"Playbook","file":"workflow/PLAYBOOK.md"},
+  {"group":"Workflow","title":"Writing for readers","file":"skills/writing/SKILL.md"},
   {"group":"Workflow","title":"Architecture exploration","file":"skills/architect/SKILL.md"},
   {"group":"Workflow","title":"Architecture brief","file":"skills/architect/assets/architecture-brief.md"},
   {"group":"Workflow","title":"Handoff","file":"skills/handoff/SKILL.md"},

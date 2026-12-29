@@ -4,6 +4,7 @@ Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/ref
 
 | Skill | Use it to |
 |---|---|
+| [writing](writing/SKILL.md) | Draft or review docs, standards, product copy, and portfolio text |
 | [architect](architect/SKILL.md) | Explore design choices and capture an architecture brief |
 | [handoff](handoff/SKILL.md) | Package context and dispatch authorized work |
 | [verify](verify/SKILL.md) | Run the project the way a user would. Fill in the steps |

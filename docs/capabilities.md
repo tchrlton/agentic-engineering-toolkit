@@ -5,6 +5,7 @@ Find your problem in the table. Try the first action, then check the result in t
 | Problem | First action | What success looks like |
 |---|---|---|
 | Unsure what installation changes | Run `node examples/first-win.mjs` | A temporary project detects an edit and refuses to replace it |
+| A README, standard, or page needs copy | Preview `skill/writing` or read the [writing skill](../skills/writing/SKILL.md) | Readers can find what they need and the prose preserves the source facts |
 | A one-off task is vague | Fill in a [task brief](../prompts/task-brief.md) | One observable result and a clear stopping point |
 | New sessions repeat setup | Preview `starter` using [project setup](getting-started.md#set-up-a-project) | The project names a working check and preserves existing instructions |
 | A change needs review | Try the [review example](../examples/README.md#review-a-change-in-an-existing-repository) | A reproducible finding or a named coverage gap |
