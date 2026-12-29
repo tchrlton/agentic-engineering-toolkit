@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node.js 22 or later and Git. Clone your fork and create a branch for one change. No dependency installation is needed.
+Use Node.js 22 or later and Git. `.nvmrc` pins 24 for day-to-day development, and CI tests 22, 24 and 26 on Linux and Windows. Clone your fork and create a branch for one change. No dependency installation is needed.
 
 1. Read [the repository rules](AGENTS.md) and the guide or module you plan to change.
 2. Keep examples portable. Remove private paths, credentials and session details. For installer changes use a disposable project and temporary home directory.
