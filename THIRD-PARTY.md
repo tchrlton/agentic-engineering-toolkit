@@ -23,6 +23,10 @@ The following entries describe the previous release only. Existing installations
 
 `workflow/GUARDRAILS.md`, `workflow/PLAYBOOK.md` and `workflow/RESOURCES.md` contain summaries and links for further reading. External references remain with their respective authors.
 
+The [resources directory](workflow/RESOURCES.md#repositories-and-tools) links to Boris Tane's Cloudflare Patterns. The [example repository](https://github.com/coreplanelabs/cloudflare-patterns/tree/22f2e31513429224c3917653a45f8157ebcb787d) is MIT-licensed. Only the links and an original annotation are included here.
+
 The [source review](research/sources.md) records platform documentation, studies and practitioner influences on the post-v0.2.0 changes. The examples and checks were written for this toolkit.
 
 See [design references](docs/architecture.md) for the hybrid implementation. [tsrs](https://oxc.rs/docs/guide/usage/typechecker), TypeScript and Node declarations are development tools only. No external source or WebAssembly binary is bundled.
+
+The guide edits draw on [Addy Osmani's Clarity](https://github.com/addyosmani/clarity) for starting with the reader's task and [William Zinsser's On Writing Well](https://www.hopkinsmedicine.org/-/media/faculty-development/zinsser_on_writing_well.pdf) for cutting clutter and naming who acts. The wording is original.

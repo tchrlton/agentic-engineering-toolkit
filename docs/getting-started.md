@@ -1,10 +1,10 @@
 # Getting started
 
-You need Node 22 or later and git. Run commands from the toolkit folder. `preview` shows what a command would do and writes nothing.
+Run these commands from the toolkit folder with Node 22 or later and Git. Use `preview` to see what would change without writing any files.
 
 ## Try a temporary project
 
-Run `node examples/first-win.mjs` for a disposable install and a deliberate conflict. Read [what you can run](capabilities.md) and try the [worked example](../examples/README.md). For a pre-existing agent project, start with a disposable checkout and compare skills before copying anything.
+Run `node examples/first-win.mjs` to install the review skill in a temporary project. The example edits a file so you can see how the installer handles a conflict. Read [what you can run](capabilities.md) and try the [worked example](../examples/README.md). If your project already uses agents, compare skills in a disposable checkout before copying anything.
 
 ## Explore a design and hand it off
 
@@ -24,7 +24,7 @@ node bin/toolkit.mjs preview ../my-project starter tools guardrails skill/verify
 node bin/toolkit.mjs install ../my-project starter tools guardrails skill/verify skill/land-pr
 ```
 
-Existing `AGENTS.md`, `CLAUDE.md` and settings files are kept, so merge what you want from `starter/` and `guardrails/`. Then:
+The installer keeps your existing `AGENTS.md`, `CLAUDE.md` and settings files. Merge the parts you want from `starter/` and `guardrails/`.
 
 1. Fill in every `<fill>` placeholder. The setup command and the smallest useful check matter most.
 2. Set `check` in `agent-tools.json` to the command that proves a change works.
@@ -45,7 +45,7 @@ node bin/toolkit.mjs install home workflow roles instructions
 
 This copies the guides to `~/.agent-workflow/`, the named roles to `~/.claude/agents/` and `~/.codex/agents/`, and short defaults to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. Start a new session to load them.
 
-If a managed file differs, installation stops before writing anything and lists what differs. Merge by hand, or add `--replace` to back up those files and take the toolkit's version. Your own instruction files and session learnings are never overwritten.
+If managed files differ, the installer lists them and stops before writing anything. Merge by hand, or add `--replace` to back up those files and take the toolkit's version. Your own instruction files and session learnings are never overwritten.
 
 ## Keep it current
 
@@ -57,11 +57,11 @@ node bin/toolkit.mjs audit ../my-project starter tools guardrails
 
 Use the same module list and client flags for preview, install and audit. Audit exits 0 for matching files or retained seeds, 1 for missing or changed managed files, and 2 for usage errors. Check stderr for operational failures. Audit does not discover retired files.
 
-To undo a trial, compare the preview with version control. Remove only newly added files you have reviewed, keeping shared files other modules use. Restore any replaced files from the printed backup path. Keep backups private and check for local edits before restoring. Installation is a sequence of writes, so inspect the target after any interruption.
+To undo a trial, compare the preview with version control. Remove only newly added files you have reviewed, keeping shared files other modules use. Restore any replaced files from the printed backup path. Keep backups private and check for local edits before restoring. If installation stops midway, inspect the target. Some files may already have changed.
 
 ## Where an improvement goes
 
-| It is about | Put it in |
+| What does the change affect? | Where does it go? |
 |---|---|
 | Every project | This repo: `workflow/`, `tools/`, `skills/` or `prompts/` |
 | One repository's commands or rules | That repo's `AGENTS.md` |

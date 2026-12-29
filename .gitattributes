@@ -1,4 +1,5 @@
 * text=auto eol=lf
 guide/index.html linguist-generated
+guide/llms.txt linguist-generated
 workflows/engine.mjs linguist-generated
 integrations/packet.mjs linguist-generated

@@ -2,15 +2,15 @@
 
 A worker is about to delete an expired queue entry while a second worker renews it. The team needs a decision before writing a ticket.
 
-1. Start the [architecture example](../workflows/README.md). The threat is deletion after renewal. Choose a queue-owned conditional deletion, then pause for the owner.
-2. After approval, record the requirement. Given an active lease, when cleanup sees an old snapshot, the queue must preserve the entry. A retry must leave the renewed lease intact.
-3. Draft the handoff with an explicit negative check. A worker should attempt cleanup twice against a stale version. Confirm the renewed record is still retrievable. Leave deployment and external submission out of scope.
+1. Start the [architecture example](../workflows/README.md). Cleanup could delete a job after renewal. Choose a conditional delete that the queue can enforce, then wait for the owner's decision.
+2. After approval, record the requirement. If cleanup reads an old snapshot, the queue must keep any entry with an active lease. A retry must leave the renewed lease intact.
+3. Include a negative test in the handoff. Have a worker try cleanup twice against a stale version. Confirm you can still retrieve the renewed record. Leave deployment and external submission out of scope.
 4. Run the [evaluation fixture](../evals/README.md) to check the mechanics of scoring. Add an independent test of the actual queue before claiming that a real system passed.
 5. Record the result with the [outcome scorecard](../prompts/outcome-scorecard.md). If a case fails, reduce it to an original, publishable regression fixture.
 
 ## Review a change in an existing repository
 
-From the toolkit checkout, substitute a trusted project path. Choose a project with a small unstaged diff. Check the preview for collisions before continuing.
+Choose a trusted project with a small unstaged diff. Run these commands from the toolkit checkout, replacing `../my-project` with its path. Check the preview for collisions before installing.
 
 ```text
 node bin/toolkit.mjs preview ../my-project skill/review --client codex
