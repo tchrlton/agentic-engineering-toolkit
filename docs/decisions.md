@@ -57,3 +57,4 @@
 | 2026-12-25 | Index guide chapters on first search | Reusing normalized text and heading links avoids repeated DOM scans and keeps indexing off the startup path. Refresh affected chapters after route selection or path label changes. |
 | 2026-12-26 | Flag mismatched requested effort without failing the run | Two trials can share a model and differ in effort. A separate field keeps existing scores valid, and unrecorded effort stays unknown instead of being guessed. |
 | 2026-12-28 | Budget the offline handoff in characters and grade the retained instruction separately | The same receiver can follow a later automated request and still compute the right value. A fixed limit keeps this failure reproducible without a model tokenizer. |
+| 2026-12-29 | Give tables the full reading pane and keep prose at 72ch | Normal word wrapping reserves space for labels. Wide tables can scroll locally until rows stack on small screens. |
