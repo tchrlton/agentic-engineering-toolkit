@@ -1,7 +1,10 @@
 name: Tests
 
-# Started by hand. npm test is the routine gate.
+# Runs on pull requests and main so the Node 22+ claim stays proven. npm test is still the local gate.
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +15,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: [22, 24]
+        node: [22, 24, 26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
