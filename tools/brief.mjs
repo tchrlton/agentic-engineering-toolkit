@@ -26,7 +26,9 @@ function readTail(fd) {
   const mark = Buffer.alloc(2);
   readSync(fd, mark, 0, 2, 0);
   const encoding = { fffe: "utf-16le", feff: "utf-16be" }[mark.toString("hex")] ?? "utf-8";
-  const from = Math.max(0, size - TAIL) & ~1;
+  // Bitwise alignment would truncate large file offsets to signed 32-bit integers.
+  const start = Math.max(0, size - TAIL);
+  const from = encoding === "utf-8" ? start : start + start % 2;
   const tail = Buffer.alloc(size - from);
   readSync(fd, tail, 0, tail.length, from);
   const text = stripVTControlCharacters(new TextDecoder(encoding).decode(tail));
