@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-29 | Add an optional writing skill that infers the audience | READMEs, standards, and public copy need different checks. Project context usually establishes the reader and purpose without an intake step. |
 | 2026-12-28 | Use tsrs for the standalone type check and keep TypeScript for JavaScript emit | Both checkers covered the same project files and reported the same seeded assignment error. The default tsrs check was over ten times faster in the local trial. |
 | 2026-12-28 | Link to VoidZero’s live playbook from a reusable performance prompt | Tool versions and migration prerequisites change. A single upstream copy keeps the prompts and their approval conditions together. |
 | 2026-12-27 | List each area in the weekly review's report, with its changed files since the last completed review, and fail the check until every area has a result | The brief asked for a full audit, but the check only covered sources, so a run could skip the audit and still print "Complete". Counting changes lets unchanged areas take one line, which keeps one weekly run finishable. |

@@ -41,6 +41,7 @@
 ## Workflow
 
 - [Playbook](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/workflow/PLAYBOOK.md)
+- [Writing for readers](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/writing/SKILL.md)
 - [Architecture exploration](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/architect/SKILL.md)
 - [Architecture brief](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/architect/assets/architecture-brief.md)
 - [Handoff](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/handoff/SKILL.md)

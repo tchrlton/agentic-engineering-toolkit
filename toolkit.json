@@ -44,6 +44,7 @@
     }
   },
   "skills": {
+    "writing": { "from": "skills/writing", "about": "Draft and review documentation and public copy using project context" },
     "architect": { "from": "skills/architect", "about": "Explore design choices and capture an architecture brief" },
     "handoff": { "from": "skills/handoff", "about": "Package context and dispatch authorized work" },
     "verify": { "from": "skills/verify", "about": "Run the project the way a user would. Fill in the steps", "seed": true },

@@ -4,7 +4,7 @@ Run these commands from the toolkit folder with Node 22 or later and Git. Use `p
 
 ## Try a temporary project
 
-Run `node examples/first-win.mjs` to install the review skill in a temporary project. The example edits a file so you can see how the installer handles a conflict. Read [what you can run](capabilities.md) and try the [worked example](../examples/README.md). If your project already uses agents, compare skills in a disposable checkout before copying anything.
+Run `node examples/first-win.mjs` to install the review skill in a temporary project. The example edits the installed skill so you can see how the installer handles a conflict. Read [what you can run](capabilities.md) and try the [worked example](../examples/README.md). If your project already uses agents, compare skills in a disposable checkout before copying anything.
 
 ## Explore a design and hand it off
 

@@ -4,6 +4,8 @@ The current toolkit does not bundle third-party skill collections. Link to exter
 
 ## Linked playbooks
 
+The [writing skill](skills/writing/SKILL.md) uses original wording and examples. It links to public guidance from Gergely Orosz, Addy Osmani, William Zinsser, Google, and Diátaxis. Those references remain with their authors.
+
 [JavaScript tooling performance](prompts/javascript-performance.md) links to the [VoidZero Performance Playbook](https://perf.voidzero.dev/) (live edition accessed 2026-12-28). The wrapper is original. The upstream prompts remain with their authors and are not bundled or licensed by this project.
 
 ## Quoted prompts

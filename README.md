@@ -2,9 +2,9 @@
 
 [Read the field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-A reusable collection of skills, evaluations, workflows, engineering standards, tools and documentation for building, operating and improving AI coding agents.
+Use the toolkit to build, run, and improve AI coding agents with reusable skills, evaluations, workflows, engineering standards, tools, and guides.
 
-Use Node.js 22+ and Git. No package installation or provider account is required for the examples. Run `node examples/first-win.mjs` from this checkout to see an installation detect and preserve a local edit in a temporary folder. Then [choose a part by problem](docs/capabilities.md) or [review an existing change](examples/README.md#review-a-change-in-an-existing-repository).
+With Node.js 22+ and Git, run `node examples/first-win.mjs` from this checkout. The example installs a skill in a temporary folder, then shows how the installer detects and preserves a local edit. The examples need no package installation or provider account. Then [choose a part by problem](docs/capabilities.md) or [review an existing change](examples/README.md#review-a-change-in-an-existing-repository).
 
 See [language boundaries](docs/architecture.md) for TypeScript development and optional native Rust and WebAssembly evaluation tools. For playtesting see the separate [game development toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
 
@@ -27,7 +27,9 @@ node bin/toolkit.mjs audit ../my-project skill/architect skill/handoff
 
 Start a new session in the target project. Try `/architect Where should stale resources be cleaned up?` and then `/handoff Draft a ticket from the decision for review.` In Codex use `$architect` and `$handoff`. Live dispatch needs an authorized integration.
 
-By default both clients get copies. Append `--client codex` or `--client claude` to target one. Changed files stop installation unless you request a backup and replacement with `--replace`. Seed files stay yours. See [Getting started](docs/getting-started.md) for project setup and optional machine-wide defaults.
+The installer writes copies for both clients by default. Append `--client codex` or `--client claude` to target one. Changed files stop installation unless you request a backup and replacement with `--replace`. Seed files stay yours. See [Getting started](docs/getting-started.md) for project setup and optional machine-wide defaults.
+
+To add the [writing skill](skills/writing/SKILL.md), use `node bin/toolkit.mjs preview ../my-project skill/writing`, then repeat with `install` after checking the paths. It covers documentation and public copy, including portfolio pages.
 
 ## What's inside
 
