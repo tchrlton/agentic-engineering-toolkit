@@ -132,6 +132,17 @@ test("brief reports the real failure, its location and totals, and warns about a
   assert.match(real.stdout, /(ℹ|#) fail 1/);
 });
 
+test("brief warns when a UTF-8 log exceeds one MiB by a single byte", () => {
+  const { dir, tool } = project();
+  const tail = "FAIL boundary.test.js\n".padEnd(1024 * 1024, "\n");
+  writeFileSync(join(dir, "large.log"), "\n" + tail);
+  const run = tool("brief", "--log", "large.log");
+  assert.equal(run.status, 0);
+  assert.match(run.stdout, /failures recorded/);
+  assert.match(run.stdout, /^FAIL boundary\.test\.js$/m);
+  assert.match(run.stdout, /only the last 1 MiB/);
+});
+
 test("brief reads a saved UTF-16 log and never guesses its exit code", () => {
   const { dir, tool } = project();
   const text = "Running 2 tests\r\n  1) [chromium] › a.spec.ts:3:1 › opens\r\n    Error: boom\r\n  1 failed\r\n  1 passed\r\n";
