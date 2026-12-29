@@ -126,3 +126,4 @@ Search by author, tool or topic. This directory works offline. Opening a source 
 - [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 - [AI Evals: Everything You Need to Know (Evals FAQ)](https://hamel.dev/blog/posts/evals-faq/)
 - [Q: How should I evaluate a coding agent?](https://hamel.dev/blog/posts/evals-faq/how-should-i-evaluate-a-coding-agent.html)
+- [VoidZero Performance Playbook — measure JavaScript tooling changes](https://perf.voidzero.dev/)
