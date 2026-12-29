@@ -1,6 +1,8 @@
 # Run a workflow
 
-Use Node 22+ in the toolkit checkout. Run `npm run demo` for an offline simulation of each route. No agents are launched. For real work, the queue saves one job at a time in the ignored .agent-work folder. Another session on the same machine can resume it using the job name.
+From the toolkit checkout, run `npm run demo` with Node 22+ to simulate each route offline without launching agents.
+
+For real work, the queue saves one job at a time in the Git-ignored `.agent-work` folder. Use the job name to resume work in another session on the same machine.
 
 ## Try a decision
 
@@ -12,7 +14,9 @@ node workflows/queue.mjs cleanup 2 complete challenge "Renewal race requires a c
 node workflows/queue.mjs cleanup show
 ```
 
-At revision 3 the job waits. Only the decision owner should record approval. Use `node workflows/queue.mjs cleanup 3 approve approval "Owner accepted conditional delete"` or reject with a reason. Review the next packet, record a spec with its acceptance checks and finish the handoff. Each transition requires the current revision, action, exact step name and evidence. A new job needs a new name.
+At revision 3 the job waits for the decision owner. Only that person should record approval. Use `node workflows/queue.mjs cleanup 3 approve approval "Owner accepted conditional delete"` or reject with a reason. Review the next packet, record a spec with its acceptance checks and finish the handoff.
+
+Each transition requires the current revision, action, exact step name and evidence. A new job needs a new name.
 
 ## Choose a route
 
