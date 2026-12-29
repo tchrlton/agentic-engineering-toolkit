@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [guide/index.html]
+    paths: [guide/index.html, guide/llms.txt]
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node guide/build.mjs --check
-      - run: mkdir site && cp guide/index.html site/
+      - run: mkdir site && cp guide/index.html guide/llms.txt site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
