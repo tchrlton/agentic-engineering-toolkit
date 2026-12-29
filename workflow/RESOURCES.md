@@ -53,6 +53,7 @@ Search by author, tool or topic. This directory works offline. Opening a source 
 
 ## Repositories and tools
 
+- [Cloudflare Patterns](https://cloudflarepatterns.com/) by Boris Tane. Start with the [read-only MCP server](https://cloudflarepatterns.com/patterns/cloudflare-workers-mcp-server) for public documentation or [human approval workflows](https://cloudflarepatterns.com/patterns/cloudflare-workflows-human-approval) for reminders, timeouts and retries.
 - [RTK](https://www.rtk-ai.app/) command output filter, with its [docs](https://www.rtk-ai.app/docs/) and [pipelines](https://www.rtk-ai.app/pipelines/). Read [evaluate an output filter](CONTEXT.md#evaluate-an-output-filter) and [our trial](https://github.com/tchrlton/agentic-engineering-toolkit/blob/main/research/not-adopted.md#rtk) first.
 - [obra/superpowers](https://github.com/obra/superpowers)
 - [anomalyco/opencode](https://github.com/anomalyco/opencode)
