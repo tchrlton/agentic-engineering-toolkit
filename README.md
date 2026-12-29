@@ -52,7 +52,9 @@ By default both clients get copies. Append `--client codex` or `--client claude`
 
 Open [the generated guide](guide/index.html) locally or use the same self-contained HTML as an artifact. Search chapters, copy Markdown or repository paths, check setup steps and filter resources. The evaluation worksheet keeps entries in the open page only. Copy trial results before reloading.
 
-Edit the source Markdown and register new chapters in [chapters.json](guide/chapters.json). Run `npm run guide` to rebuild and `npm test` to check the result. Keep one generated copy in the repository.
+For agents and bots, the [Markdown index](guide/llms.txt) links to each chapter and prompt on the main branch. It ships alongside the HTML as `llms.txt`. For offline use, the HTML includes the source Markdown in the JSON script `#sources`, keyed by chapter ID with ordered pairs of repository path and text.
+
+Edit the source Markdown and register new chapters in [chapters.json](guide/chapters.json). Run `npm run guide` to rebuild both files and `npm test` to check them.
 
 ## Contributing and license
 

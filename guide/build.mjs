@@ -1,7 +1,6 @@
 import { parseRegister } from "../research/register.mjs";
-// Builds guide/index.html, one self-contained offline page, from the Markdown listed in chapters.json.
-//   node guide/build.mjs            write the page
-//   node guide/build.mjs --check    exit 1 if the committed page is out of date
+// Build the offline page and Markdown index from chapters.json.
+// Use --check to verify both committed outputs without writing.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,9 +11,40 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 
-export function build() {
+function loadSources() {
   parseRegister(read("research/register.md"));
-  const chapters = JSON.parse(read("guide/chapters.json")).map((c) => ({ ...c, id: slug(c.title) }));
+  return JSON.parse(read("guide/chapters.json")).map((c) => {
+    const files = c.file ? [c.file] : [
+      c.folder + "/README.md",
+      ...readdirSync(join(root, c.folder)).filter((f) => f.endsWith(".md") && f !== "README.md").sort()
+        .map((f) => c.folder + "/" + f),
+    ];
+    return { ...c, id: slug(c.title), parts: files.map((file) => [file, read(file)]) };
+  });
+}
+
+export function buildIndex(chapters = loadSources()) {
+  const base = "https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/";
+  const lines = [
+    "# Agentic Engineering Toolkit",
+    "",
+    "> Field guide for working with coding agents. Fetch individual Markdown files as needed. Resolve relative links from each file's URL.",
+  ];
+  let group;
+  for (const chapter of chapters) {
+    if (chapter.group !== group) {
+      group = chapter.group;
+      lines.push("", "## " + group, "");
+    }
+    for (const [i, [file]] of chapter.parts.entries()) {
+      const title = i ? file : chapter.title;
+      lines.push(`- [${title}](${base}${file.split("/").map(encodeURIComponent).join("/")})`);
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
+export function build(chapters = loadSources()) {
   const byFile = new Map(chapters.map((c) => [c.file ?? c.folder + "/README.md", c.id]));
   const promptChapter = chapters.find((c) => c.folder);
   // Links between Markdown files become links between chapters.
@@ -29,12 +59,7 @@ export function build() {
     if (file === "guide/index.html") return "#getting-started";
     throw Error("Missing guide chapter for " + file + " linked from " + from);
   };
-  const sources = chapters.map((c) => {
-    if (c.file) return { ...c, parts: [[c.file, read(c.file)]] };
-    const files = readdirSync(join(root, c.folder)).filter((f) => f.endsWith(".md") && f !== "README.md").sort();
-    return { ...c, parts: ["README.md", ...files].map((f) => [`${c.folder}/${f}`, read(`${c.folder}/${f}`)]) };
-  });
-  const articles = sources.map((c) => {
+  const articles = chapters.map((c) => {
     const body = c.parts
       .map(([file, md], i) => {
         const body = file.endsWith("/SKILL.md") ? md.replace(/^---\n[\s\S]*?\n---\n/, "") : md;
@@ -55,7 +80,7 @@ export function build() {
     })
     .join("\n");
   // Keep the Markdown available to offline readers, including skill frontmatter.
-  const markdown = Object.fromEntries(sources.map(c => [c.id, c.parts]));
+  const markdown = Object.fromEntries(chapters.map(c => [c.id, c.parts]));
   const slots = {
     routes: JSON.stringify(routes), nav, articles: articles.join("\n"), count: chapters.length,
     sources: JSON.stringify(markdown).replaceAll("<", "\\u003c"),
@@ -66,15 +91,16 @@ export function build() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const html = build();
-  const out = join(here, "index.html");
-  if (process.argv.includes("--check")) {
-    if (read("guide/index.html") !== html) {
-      console.error("guide/index.html is out of date. Run: npm run guide");
-      process.exit(1);
+  const chapters = loadSources();
+  for (const [name, content] of [["index.html", build(chapters)], ["llms.txt", buildIndex(chapters)]]) {
+    if (process.argv.includes("--check")) {
+      if (read("guide/" + name) !== content) {
+        console.error(`guide/${name} is out of date. Run: npm run guide`);
+        process.exitCode = 1;
+      }
+    } else {
+      writeFileSync(join(here, name), content);
+      console.log(`Wrote guide/${name} (${Buffer.byteLength(content)} bytes)`);
     }
-  } else {
-    writeFileSync(out, html);
-    console.log(`Wrote ${out} (${Buffer.byteLength(html)} bytes)`);
   }
 }

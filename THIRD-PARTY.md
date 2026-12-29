@@ -24,3 +24,5 @@ The [resources directory](workflow/RESOURCES.md#repositories-and-tools) links to
 The [source review](research/sources.md) records platform documentation, studies and practitioner influences on the post-v0.2.0 changes. The examples and checks were written for this toolkit.
 
 See [design references](docs/architecture.md) for the hybrid implementation. TypeScript and Node declarations are development tools only. No external source or WebAssembly binary is bundled.
+
+The guide edits draw on [Addy Osmani's Clarity](https://github.com/addyosmani/clarity) for starting with the reader's task and [William Zinsser's On Writing Well](https://www.hopkinsmedicine.org/-/media/faculty-development/zinsser_on_writing_well.pdf) for cutting clutter and naming who acts. The wording is original.

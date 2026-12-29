@@ -1,6 +1,6 @@
 # What you can run
 
-Use the toolkit to give a coding agent a clear job, check what it did and keep the evidence for next time. Pick one row that addresses a problem you already have. Start in the toolkit checkout with Node 22+ and Git.
+Find your problem in the table. Try the first action, then check the result in the last column. Keep the evidence for next time. Run commands from the toolkit checkout with Node 22+ and Git.
 
 | Problem | First action | What success looks like |
 |---|---|---|
@@ -12,9 +12,9 @@ Use the toolkit to give a coding agent a clear job, check what it did and keep t
 | Repeated checks bury errors | Install [tools](../tools/README.md) and run `node tools/agent/brief.mjs node --version` in a Git project | Status and a local log path appear |
 | A check may already have run | Run `node tools/agent/inputs.mjs` after using `brief.mjs` | The earlier run is listed as match, docs only, changed or unknown |
 | A tool promises shorter output | Follow the [filter steps](../workflow/CONTEXT.md#evaluate-an-output-filter) | A passing and a failing run keep their exit code, location and counts |
-| A popular tool looks worth adding | Check [tried and not adopted](../research/not-adopted.md) | An earlier trial, or none, and what would change the decision |
+| A popular tool looks worth adding | Check [tried and not adopted](../research/not-adopted.md) | You know whether someone tried the tool and what would change the decision |
 | A decision spans sessions | Follow the [queue example](../workflows/README.md#try-a-decision) | Revision 3 waits for the owner and produces no work packet |
-| Another host needs context | Inspect a [packet](../integrations/README.md) in the queue output | The step and boundary travel together without dispatch |
+| Another host needs context | Inspect a [packet](../integrations/README.md) in the queue output | You can see the step and its scope before sending anything |
 | A specialist might help | Choose a [role](../workflow/MODEL-ROUTING.md) and write a [helper brief](../prompts/helper-brief.md) | Ownership and evidence are clear before any authorized launch |
 | A recurring task needs a rule | Apply one [standard](../standards/README.md) to a past defect | A failing fixture catches the original mistake |
 | A change claims to improve results | Run `npm run eval`, then [adapt the fixture](../evals/README.md) | Compare the same cases and see which failed on retry |

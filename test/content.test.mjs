@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { build } from "../guide/build.mjs";
+import { build, buildIndex } from "../guide/build.mjs";
 import { slug } from "../guide/markdown.mjs";
 
 const files = readdirSync(".", { recursive: true, withFileTypes: true })
@@ -14,6 +14,16 @@ const read = (f) => readFileSync(f, "utf8").replaceAll("\r\n", "\n");
 
 test("the committed guide matches its sources", () => {
   assert.ok(read("guide/index.html") === build(), "Run: npm run guide");
+  assert.ok(read("guide/llms.txt") === buildIndex(), "Run: npm run guide");
+});
+
+test("the agent index links to every offline Markdown source in reading order", () => {
+  const html = read("guide/index.html");
+  assert.match(html, /href="llms\.txt"/);
+  const sources = JSON.parse(/id="sources">([^<]+)</.exec(html)[1]);
+  const links = [...read("guide/llms.txt").matchAll(/^- \[.+?\]\((\S+)\)$/gm)];
+  assert.deepEqual(links.map(([, url]) => decodeURI(url)), Object.values(sources).flat().map(([file]) =>
+    "https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/" + file));
 });
 
 test("the guide's internal links all resolve", () => {
