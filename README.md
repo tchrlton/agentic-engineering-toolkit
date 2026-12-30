@@ -20,6 +20,7 @@ Clone the toolkit next to an existing project. Replace `../my-project` with its 
 git clone https://github.com/tchrlton/agentic-engineering-toolkit.git
 cd agentic-engineering-toolkit
 node bin/toolkit.mjs list
+node bin/toolkit.mjs find review my change
 node bin/toolkit.mjs preview ../my-project skill/architect skill/handoff
 node bin/toolkit.mjs install ../my-project skill/architect skill/handoff
 node bin/toolkit.mjs audit ../my-project skill/architect skill/handoff

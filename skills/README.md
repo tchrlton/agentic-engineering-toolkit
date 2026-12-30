@@ -1,6 +1,6 @@
 # Skill catalog
 
-Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/refine skill/spec`. Use install in place of preview after reviewing paths. The verification skill requires project setup. The PR landing skill requires the tools module. Check for name collisions with installed skills first.
+Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/refine skill/spec`. Use install in place of preview after reviewing paths. The verification skill requires project setup. The PR landing skill requires the tools module. Check for name collisions with installed skills first. If you know the task but not the skill, describe it: `node bin/toolkit.mjs find merge my PR safely`.
 
 | Skill | Use it to |
 |---|---|
@@ -18,3 +18,11 @@ Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/ref
 | [audit](audit/SKILL.md) | Find repeated work and gaps in an agent workflow using a recorded run |
 | [optimize](optimize/SKILL.md) | Reduce measured agent cost or latency without weakening acceptance checks |
 | [postmortem](postmortem/SKILL.md) | Analyze a failed run or incident after stabilization |
+
+## Adding a skill
+
+Give the skill one name that works in both clients: `/name` in Claude Code and `$name` in Codex. The installer writes the same folder for each.
+
+When the same job can run on different tools, such as a local script, an installed app or a hosted service, keep one skill. Add a short **Choose a backend** section that names each option, what it needs and when to pick it, with a default. Ask the agent to record which backend it used, so a later run can repeat it. Split into separate skills only when the steps, not just the tool, differ.
+
+If the skill produces something a person must judge, separate making it from reviewing it. End the making skill by handing its output, the brief and any measurements to a reviewer in a fresh context. The reviewer returns ranked suggestions, and the owner decides which to apply.

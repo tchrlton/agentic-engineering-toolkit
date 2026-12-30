@@ -64,3 +64,4 @@
 | 2026-12-29 | Give tables the full reading pane and keep prose at 72ch | Normal word wrapping reserves space for labels. Wide tables can scroll locally until rows stack on small screens. |
 | 2026-12-29 | Generate a Markdown index alongside the offline guide | Agents can fetch one source from main without running JavaScript. Both outputs use the same chapter order and prompt files. |
 | 2026-12-29 | Show the guide sidebar at 960px and stack table rows at 760px or below | Compact navigation gives intermediate widths room for full tables. At 960px the sidebar leaves 660px for the reading pane. |
+| 2026-12-29 | Add `toolkit find` to suggest modules from a described task, and document one skill with several backends | Matching words and small synonym groups in names, summaries and skill descriptions needs no dependencies or network. It covers common phrasings but is not semantic search. Add a word to `SENSES` when a reasonable phrasing misses. |
