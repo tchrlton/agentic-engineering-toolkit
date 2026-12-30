@@ -3,6 +3,7 @@
   {"group":"Toolkit","title":"Language boundaries","file":"docs/architecture.md"},
   {"group":"Toolkit","title":"What you can run","file":"docs/capabilities.md"},
   {"group":"Toolkit","title":"Skill catalog","file":"skills/README.md"},
+  {"group":"Toolkit","title":"Turn a correction into a check","file":"docs/corrections.md"},
   {"group":"Toolkit","title":"Run a workflow","file":"workflows/README.md"},
   {"group":"Toolkit","title":"Worked example","file":"examples/README.md"},
   {"group":"Toolkit","title":"Connect a host","file":"integrations/README.md"},
@@ -20,6 +21,9 @@
   {"group":"Toolkit","title":"Evaluating a skill","file":"docs/evaluating-skills.md"},
   {"group":"Workflow","title":"Playbook","file":"workflow/PLAYBOOK.md"},
   {"group":"Workflow","title":"Writing for readers","file":"skills/writing/SKILL.md"},
+  {"group":"Workflow","title":"Choose between competing designs","file":"skills/design-principles/SKILL.md"},
+  {"group":"Workflow","title":"Define success before choosing a solution","file":"skills/project-goals/SKILL.md"},
+  {"group":"Workflow","title":"Try to disprove the proposed improvement","file":"skills/empirical-research/SKILL.md"},
   {"group":"Workflow","title":"Architecture exploration","file":"skills/architect/SKILL.md"},
   {"group":"Workflow","title":"Architecture brief","file":"skills/architect/assets/architecture-brief.md"},
   {"group":"Workflow","title":"Handoff","file":"skills/handoff/SKILL.md"},
@@ -44,7 +48,6 @@
   {"group":"Reference","title":"T3 Code","file":"docs/t3-code.md"},
   {"group":"Reference","title":"Resources","file":"workflow/RESOURCES.md"},
   {"group":"Reference","title":"Source review","file":"research/sources.md"},
-  {"group":"Reference","title":"Audit coverage","file":"research/coverage.md"},
   {"group":"Reference","title":"Decisions","file":"docs/decisions.md"},
-  {"group":"Reference","title":"Roadmap","file":"docs/roadmap.md"}
+  {"group":"Reference","title":"Adoption checks","file":"docs/roadmap.md"}
 ]

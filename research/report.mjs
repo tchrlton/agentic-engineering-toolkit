@@ -168,10 +168,9 @@ if (isMain(import.meta.url)) {
     const commit = git(["rev-parse", "--short", "HEAD"]);
     let audit, base;
     if (value === "weekly-review") {
-      // Compare with the commit the latest completed weekly review checked, else the last full audit's baseline, else a week ago, so unchanged areas need only a quick look.
+      // Compare with the commit the latest completed weekly review checked, else a week ago, so unchanged areas need only a quick look.
       base = earlier.filter(r => /^# weekly-review /.test(r.text) && !problems(r.text).length).sort((a, b) => b.day.localeCompare(a.day))
         .map(r => /Checked against commit ([0-9a-f]+)/.exec(r.text)?.[1]).find(Boolean)
-        ?? /Baseline `([0-9a-f]{7,40})`/.exec(existsSync("research/coverage.md") ? readFileSync("research/coverage.md", "utf8") : "")?.[1]
         ?? git(["rev-list", "-1", "--before=7.days", "HEAD"]).slice(0, 7);
       let changed = null;
       try { if (base) changed = git(["diff", "--name-only", base, "HEAD"]).split("\n").filter(Boolean); } catch { base = undefined; }

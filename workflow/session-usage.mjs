@@ -22,8 +22,10 @@ const selected = batch[0]?.slice("--sessions=".length).toLowerCase().split(",");
 const validId = s => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s ?? "");
 if (args.some(s => !/^(--current|--json|--(from|turns)=[1-9]\d*|--sessions=.+)$/.test(s)) ||
     from > to || (live && args.some(s => s.includes("="))) || batch.length > 1 ||
-    (selected && (!selected.every(validId) || new Set(selected).size !== selected.length)))
-  throw Error("Use [--current | [--sessions=id,id] [--from=N --turns=N]] [--json].");
+    (selected && (!selected.every(validId) || new Set(selected).size !== selected.length))) {
+  console.error("usage: session-usage.mjs [--current | [--sessions=id,id] [--from=N --turns=N]] [--json]");
+  process.exit(2);
+}
 
 function blank(agent) {
   return { agent, model: "", turns: 0, requests: 0, input: 0, cached: 0, uncached: 0, output: 0,
@@ -108,9 +110,17 @@ function print(report) {
   else console.table(report.map(({ start, through, ...row }) => row));
 }
 
+try {
+  if (selected) batchSessions();
+  else currentSession();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
+
 // Independent top-level sessions have no shared parent. Only read the
 // requested rollouts, in order, without adding their children a second time.
-if (selected) {
+function batchSessions() {
   const files = new Map();
   for (const file of rollouts()) {
     const key = file.slice(-42, -6);
@@ -126,8 +136,6 @@ if (selected) {
     rows.push({ ...row, agent: "session " + (rows.length + 1) });
   }
   print(rows);
-} else {
-  currentSession();
 }
 
 function currentSession() {
