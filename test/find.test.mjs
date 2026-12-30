@@ -9,6 +9,7 @@ test("find ranks modules by the task described, not only their exact names", () 
   assert.equal(top("land my PR"), "skill/land-pr");
   assert.equal(top("the run broke last night"), "skill/postmortem");
   assert.equal(top("write a readme for my portfolio"), "skill/writing");
+  assert.equal(top("prune brittle tests"), "skill/test-garden");
   assert.equal(top("stress test this decision"), "skill/challenge");
   assert.deepEqual(findModules("zzz"), []);
 });

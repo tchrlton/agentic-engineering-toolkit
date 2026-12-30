@@ -59,6 +59,13 @@ export function reserve(role) {
   }
 }
 
+// Clear a quota stop only once no lease is held, so a reset cannot hide a running job.
+export function reset() {
+  prepare();
+  if (slots.some(path => existsSync(path))) throw Error("Wait for active jobs before reset");
+  rmSync(stop, { force: true });
+}
+
 async function main([action, command, ...args]) {
   prepare();
   if (action === "status" && !command) {
@@ -66,11 +73,7 @@ async function main([action, command, ...args]) {
       slots: slots.map(path => existsSync(path) ? readFileSync(path, "utf8") : null) }));
     return;
   }
-  if (action === "reset" && !command) {
-    if (slots.some(path => existsSync(path))) throw Error("Wait for active jobs before reset");
-    rmSync(stop, { force: true });
-    return;
-  }
+  if (action === "reset" && !command) return reset();
   if (!["run", "helper"].includes(action) || !command)
     throw Error("Expected status, reset, run <program> [args...] or helper <program> [args...]");
   const parent = process.env.AGENT_USAGE_ROLE;

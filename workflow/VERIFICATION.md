@@ -13,6 +13,18 @@
 
 Choose the smallest check that can catch the risk. A reversible experiment needs only a focused check. Broaden it for data risk, cross-cutting changes, real failures or stabilization.
 
+## Report evidence on a pull request
+
+"Ran 141 tests, all passing" tells a reviewer nothing about the change. Every agent pull request answers three questions, under these headings:
+
+| Heading | Include | Example |
+|---|---|---|
+| Ran | Each command or route, with the revision and device or browser. Mark which checks were new or changed | `npm test` at `3f2a1c9` on Node 24: 88 pass. New property test for slot admission. |
+| Observed | What the change actually did, in the reader's terms. For UI, a screenshot of each changed state at its real size, or a short recording for a flow. For a CLI or API, the relevant output lines | Reserve while stopped throws and leaves both slot files absent. Screenshot of the settings page after saving. |
+| Not verified | Each risk the checks did not reach and why, such as platforms, real services, data volume or a flow only a person can judge | Not run on macOS. Live provider quota not exercised. |
+
+Attach screenshots and recordings to the pull request rather than committing them, unless the project keeps visual baselines. Cut logs to the failure or the summary lines. If a check was skipped or failed and was rerun, say so. An empty "Not verified" section is a claim that nothing was left out, so write "nothing known" only after you have looked.
+
 ## Evidence-based CI diagnosis
 
 - Read the first failing assertion and the final log lines before changing code. Keep successful logs on disk and return only the failure.

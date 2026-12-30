@@ -90,7 +90,9 @@ export function findModules(query, root = ROOT) {
     const score = [...wanted].filter((t) => have.has(t)).length;
     if (score) ranked.push({ name, about: m.about, score });
   }
-  return ranked.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, 5);
+  // Break ties using the module name before incidental matches in the description.
+  const nameScore = ({ name }) => [...terms(name.replace("skill/", ""))].filter((t) => wanted.has(t)).length;
+  return ranked.sort((a, b) => b.score - a.score || nameScore(b) - nameScore(a) || a.name.localeCompare(b.name)).slice(0, 5);
 }
 
 // Resolves modules to a flat list: { to, data, seed, state }.

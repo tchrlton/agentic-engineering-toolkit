@@ -2,7 +2,11 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-30 | Prefer module names when search scores tie | The word “copying” in the test-garden description matched a request for portfolio copy. A match in the writing skill’s name is stronger evidence than an incidental word in another description. |
 | 2026-12-30 | Offer three decision skills separately | An existing contract, an unclear target and an uncertain claim need different evidence. Keep project facts in the receiving repository. |
+| 2026-12-29 | Add a test-gardening skill and a Ran, Observed and Not verified evidence standard for pull requests | Agents copy the tests they find, and a pass count gives a reviewer nothing to check. The audit is in `docs/verification-audit.md`. |
+| 2026-12-29 | Test the usage gate against every reachable state with node:test and no property-testing dependency | The gate has 12 reachable states, so driving each one directly checks every transition. A library would add a dependency for random search the state space does not need. |
+| 2026-12-29 | Keep the usage gate interleaving model out of the suite until the owner decides on the reset race | A hand-written model drifts from the code. Commit it alongside a fix, where it proves the fix. |
 | 2026-12-29 | Add an optional writing skill that infers the audience | READMEs, standards, and public copy need different checks. Project context usually establishes the reader and purpose without an intake step. |
 | 2026-12-28 | Use tsrs for the standalone type check and keep TypeScript for JavaScript emit | Both checkers covered the same project files and reported the same seeded assignment error. The default tsrs check was over ten times faster in the local trial. |
 | 2026-12-28 | Link to VoidZero’s live playbook from a reusable performance prompt | Tool versions and migration prerequisites change. A single upstream copy keeps the prompts and their approval conditions together. |

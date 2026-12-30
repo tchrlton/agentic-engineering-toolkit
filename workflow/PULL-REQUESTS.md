@@ -4,6 +4,7 @@
 
 - Commit small. Publish one reviewable PR per outcome, with one integrated verification on the stable combined result. After a real fix, repeat only the affected checks.
 - Keep risky independent work separate, such as data migrations and permission changes.
+- Describe what was run, what was observed and what was not verified, as set out in [Verification](VERIFICATION.md#report-evidence-on-a-pull-request). Attach screenshots or a recording for UI changes.
 - Before publishing, reconcile the latest evidence: branch and head, dirty inputs, behavior, result, unresolved risk and next action. Retire replay requests the newer result supersedes.
 
 ## Launch, handoff and merge checks
