@@ -2,6 +2,8 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-30 | Prefer module names when search scores tie | The word “copying” in the test-garden description matched a request for portfolio copy. A match in the writing skill’s name is stronger evidence than an incidental word in another description. |
+| 2026-12-30 | Offer three decision skills separately | An existing contract, an unclear target and an uncertain claim need different evidence. Keep project facts in the receiving repository. |
 | 2026-12-29 | Add a test-gardening skill and a Ran, Observed and Not verified evidence standard for pull requests | Agents copy the tests they find, and a pass count gives a reviewer nothing to check. The audit is in `docs/verification-audit.md`. |
 | 2026-12-29 | Test the usage gate against every reachable state with node:test and no property-testing dependency | The gate has 12 reachable states, so driving each one directly checks every transition. A library would add a dependency for random search the state space does not need. |
 | 2026-12-29 | Keep the usage gate interleaving model out of the suite until the owner decides on the reset race | A hand-written model drifts from the code. Commit it alongside a fix, where it proves the fix. |
@@ -35,7 +37,7 @@
 | 2026-12-22 | `CLAUDE.md` imports `AGENTS.md` | One set of project rules for both clients, with nothing to keep in sync |
 | 2026-12-22 | One personal instruction file for both clients | The two versions differed only in model names, which belong in model routing |
 | 2026-12-22 | Generate the guide from the Markdown | The earlier guide was patched HTML and had to be updated separately |
-| 2026-12-22 | Game skills are an optional pack | The core has to suit any project |
+| 2026-12-22 | Game skills are an optional pack (superseded 2026-12-23) | The core has to suit any project. Replaced by keeping the toolkit independent from domain packs; the pack was retired in 0.2.0 |
 | 2026-12-29 | CI runs on pull requests and main across Node 22, 24 and 26 | The README promises Node 22+; a public repo should prove that on every change. Public Actions minutes are free. Replaces the 2026-12-22 manual-only decision. |
 | 2026-12-22 | CI runs only when started by hand (superseded 2026-12-29) | Matches the local-first workflow. `npm test` is the gate |
 | 2026-12-22 | Bundle the brief with architect and keep handoff independent | Exploration works without a task service, and existing decisions can be handed off without repeating discovery |
@@ -67,3 +69,7 @@
 | 2026-12-29 | Give tables the full reading pane and keep prose at 72ch | Normal word wrapping reserves space for labels. Wide tables can scroll locally until rows stack on small screens. |
 | 2026-12-29 | Generate a Markdown index alongside the offline guide | Agents can fetch one source from main without running JavaScript. Both outputs use the same chapter order and prompt files. |
 | 2026-12-29 | Show the guide sidebar at 960px and stack table rows at 760px or below | Compact navigation gives intermediate widths room for full tables. At 960px the sidebar leaves 660px for the reading pane. |
+| 2026-12-29 | Add `toolkit find` to suggest modules from a described task, and document one skill with several backends | Matching words and small synonym groups in names, summaries and skill descriptions needs no dependencies or network. It covers common phrasings but is not semantic search. Add a word to `SENSES` when a reasonable phrasing misses. |
+| 2026-12-30 | Allow suites to report routing separately | A baseline without a skill can make the right decision. Require routing by default for existing skill tests and keep action restrictions in both modes. |
+| 2026-12-30 | Check receipts against an independent plan | Successful exits can hide zero work. Missing jobs disappear if the report itself defines the scope. |
+| 2026-12-30 | Keep the decision skills optional and run the correction examples in tests | The [pilot](corrections.md#decide-what-to-keep) showed no decision gain from availability alone. A stale receipt gives the test a concrete failure to catch. |

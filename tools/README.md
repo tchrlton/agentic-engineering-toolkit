@@ -4,6 +4,7 @@ Small Node scripts with no dependencies, installed to `tools/agent/` in a projec
 
 | Script | What it does |
 |---|---|
+| `coverage.mjs` | Checks a frozen plan against runner receipts. Try `node tools/agent/coverage.mjs plan.json receipts.json` after installation. See the correction exercise in the toolkit field guide. |
 | `brief.mjs` | Runs a noisy command, keeps the full log on disk and prints exit status, time, the first failure, its location and the totals, from the last 1 MiB. `--log <file>` summarizes a saved log, including UTF-16 |
 | `inputs.mjs` | Says whether an earlier `brief.mjs` run still matches the files: match, docs only, changed or unknown |
 | `focus.mjs` | Prints one definition or line range within a small output budget |

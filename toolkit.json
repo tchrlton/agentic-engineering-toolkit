@@ -27,7 +27,7 @@
     },
     "tools": {
       "scope": "project",
-      "about": "Command summaries, checkpoints, model usage slots, pre-PR gate, guarded merge, port and lock helpers",
+      "about": "Command summaries, required check coverage, checkpoints, model usage slots, pre-PR gate, guarded merge, port and lock helpers",
       "files": [
         { "from": "tools", "to": "tools/agent", "skip": ["agent-tools.json"] },
         { "from": "tools/agent-tools.json", "to": "agent-tools.json", "seed": true }
@@ -45,6 +45,9 @@
   },
   "skills": {
     "writing": { "from": "skills/writing", "about": "Draft and review documentation and public copy using project context" },
+    "design-principles": { "from": "skills/design-principles", "about": "Resolve a tradeoff using an established project constraint or default." },
+    "project-goals": { "from": "skills/project-goals", "about": "Rank project outcomes and set an observable acceptance bar for a subsystem." },
+    "empirical-research": { "from": "skills/empirical-research", "about": "Investigate an uncertain claim using a primary source and a falsifiable experiment." },
     "architect": { "from": "skills/architect", "about": "Explore design choices and capture an architecture brief" },
     "handoff": { "from": "skills/handoff", "about": "Package context and dispatch authorized work" },
     "verify": { "from": "skills/verify", "about": "Run the project the way a user would. Fill in the steps", "seed": true },

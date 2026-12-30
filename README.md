@@ -1,25 +1,42 @@
 # Agentic Engineering Toolkit
 
-[Read the field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+Skills, guides and project tools for Claude Code and Codex, installed into any repository as plain files.
 
-Use the toolkit to build, run, and improve AI coding agents with reusable skills, evaluations, workflows, engineering standards, tools, and guides.
+[Field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [What you can run](docs/capabilities.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [![Tests](https://github.com/tchrlton/agentic-engineering-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tchrlton/agentic-engineering-toolkit/actions/workflows/ci.yml)
 
-With Node.js 22+ and Git, run `node examples/first-win.mjs` from this checkout. The example installs a skill in a temporary folder, then shows how the installer detects and preserves a local edit. The examples need no package installation or provider account. Then [choose a part by problem](docs/capabilities.md) or [review an existing change](examples/README.md#review-a-change-in-an-existing-repository).
+With Node.js 22+ and Git, try it in about a second. There is nothing to install and no provider account to set up.
+
+```text
+git clone https://github.com/tchrlton/agentic-engineering-toolkit.git
+cd agentic-engineering-toolkit
+node examples/first-win.mjs
+```
+
+The example installs the review skill in a temporary folder, edits the copy, then checks that the installer notices the edit and refuses to overwrite it. Expect these three lines:
+
+```text
+Preview left the project empty.
+Installed review matches the source.
+Audit detected the edit and reinstall preserved it.
+```
+
+Then [choose a part by problem](docs/capabilities.md) or [review an existing change](examples/README.md#review-a-change-in-an-existing-repository).
 
 See [language boundaries](docs/architecture.md) for TypeScript development and optional native Rust and WebAssembly evaluation tools. For playtesting see the separate [game development toolkit](https://github.com/tchrlton/agentic-gamedev-toolkit).
 
 ## Follow a practice from discovery to validation
 
+[Turn a correction into a check](docs/corrections.md). Run a release gate that catches skipped work even when both jobs exit zero, then decide whether a written rule still helps.
+
 Browse the [research register](research/register.md) by practitioner or topic. Run `npm run research -- due` for follow-ups and use the [review method](research/README.md) to contribute an independently tested idea. See [tried and not adopted](research/not-adopted.md) for popular tools that did not work in our setup, and why.
 
 ## Try it in a project
 
-Clone the toolkit next to an existing project. Replace `../my-project` with its path and review the preview before installing.
+Keep the checkout next to an existing project. Replace `../my-project` with its path and review the preview before installing.
 
 ```text
-git clone https://github.com/tchrlton/agentic-engineering-toolkit.git
-cd agentic-engineering-toolkit
 node bin/toolkit.mjs list
+node bin/toolkit.mjs find review my change
 node bin/toolkit.mjs preview ../my-project skill/architect skill/handoff
 node bin/toolkit.mjs install ../my-project skill/architect skill/handoff
 node bin/toolkit.mjs audit ../my-project skill/architect skill/handoff

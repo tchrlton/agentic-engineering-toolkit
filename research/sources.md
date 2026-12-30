@@ -1,6 +1,6 @@
 # Source review, 2026-12-23
 
-Dates are publication dates where available. An asterisk marks the access date. A link records the source of an idea or contract. Local tests establish only the behaviors in the [coverage record](coverage.md).
+Dates are publication dates where available. An asterisk marks the access date. A link records the source of an idea or contract. Local tests establish only the behaviors they check.
 
 ## Platform contracts
 
