@@ -24,4 +24,6 @@ Edit the typed sources and rebuild their outputs as described in [language bound
 
 Record decisions in `docs/decisions.md`, with the reason.
 
-When a decision is unclear, use the [decision skills](skills/README.md#try-the-decision-skills). For an installer change, preserve edited seeds before optimizing throughput. Exercise a repeat install in a temporary target with `node --test test/installer.test.mjs`.
+The [decision skills](skills/README.md#try-the-decision-skills) are optional. For a recurring correction, [turn it into a runnable example](docs/corrections.md#decide-what-to-keep) and cover the failure in the relevant test.
+
+For an installer change, preserve edited seeds before optimizing throughput. Exercise a repeat install in a temporary target with `node --test test/installer.test.mjs`.

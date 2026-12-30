@@ -23,7 +23,15 @@ node tools/coverage.mjs examples/coverage/plan.json examples/coverage/skipped.js
 node tools/coverage.mjs examples/coverage/plan.json examples/coverage/complete.json
 ```
 
-The first exits 1 with `1/2 passed on r8` and `restore has no executed work`. The second exits 0 with `2/2 passed on r8`. It models a corrected run that executed one restore case. In a copy of the second file change only the restore build to `r7`. It should fail again. That last result rules out “just check the count” as a fix.
+The first exits 1 with `1/2 passed on r8` and `restore has no executed work`. The second exits 0 with `2/2 passed on r8`. It models a corrected run that executed one restore case.
+
+Now try a successful restore from the previous build. Predict the result before running it.
+
+```sh
+node tools/coverage.mjs examples/coverage/plan.json examples/coverage/stale.json
+```
+
+Only the restore build changed to `r7`. Expect exit 1 and `restore has the wrong build`. Counting executions alone would miss this mistake. Run `node --test test/coverage.test.mjs` to repeat all three checks.
 
 ## Apply it to your runner
 

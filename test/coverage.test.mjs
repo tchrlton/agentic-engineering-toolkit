@@ -16,12 +16,16 @@ test("an empty or stale run cannot satisfy an independent plan", () => {
   assert.throws(() => coverage(plan, [{...row, id:"other"}]), /Unknown/);
 });
 
-test("the coverage exercise fails for skipped work and passes after a real count", () => {
+test("the coverage exercise requires executed work on the planned build", () => {
   const run = name => spawnSync(process.execPath, ["tools/coverage.mjs",
     "examples/coverage/plan.json", "examples/coverage/" + name + ".json"], { encoding:"utf8" });
   const skipped = run("skipped");
   assert.equal(skipped.status, 1);
   assert.match(skipped.stderr, /restore has no executed work/);
+  const stale = run("stale");
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /1\/2 passed on r8/);
+  assert.match(stale.stderr, /restore has the wrong build/);
   const fixed = run("complete");
   assert.equal(fixed.status, 0);
   assert.match(fixed.stdout, /2\/2 passed on r8/);
