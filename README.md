@@ -1,8 +1,8 @@
 # Agentic Engineering Toolkit
 
-[![Tests](https://github.com/tchrlton/agentic-engineering-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tchrlton/agentic-engineering-toolkit/actions/workflows/ci.yml) · [Read the field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+Skills, guides and project tools for Claude Code and Codex, installed into any repository as plain files.
 
-Use the toolkit to build, run, and improve AI coding agents with reusable skills, evaluations, workflows, engineering standards, tools, and guides.
+[Field guide](https://tchrlton.github.io/agentic-engineering-toolkit/) · [Getting started](docs/getting-started.md) · [What you can run](docs/capabilities.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [![Tests](https://github.com/tchrlton/agentic-engineering-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tchrlton/agentic-engineering-toolkit/actions/workflows/ci.yml)
 
 With Node.js 22+ and Git, try it in about a second. There is nothing to install and no provider account to set up.
 
