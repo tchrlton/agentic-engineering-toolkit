@@ -18,3 +18,4 @@ Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/ref
 | [audit](audit/SKILL.md) | Find repeated work and gaps in an agent workflow using a recorded run |
 | [optimize](optimize/SKILL.md) | Reduce measured agent cost or latency without weakening acceptance checks |
 | [postmortem](postmortem/SKILL.md) | Analyze a failed run or incident after stabilization |
+| [test-garden](test-garden/SKILL.md) | Audit a test suite for tests worth copying and prune the rest with before and after numbers |

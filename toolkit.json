@@ -57,6 +57,7 @@
     "eval": {"from":"skills/eval","about":"Compare agent performance across matched task trials"},
     "audit": {"from":"skills/audit","about":"Find repeated work and gaps in an agent workflow using a recorded run"},
     "optimize": {"from":"skills/optimize","about":"Reduce measured agent cost or latency without weakening acceptance checks"},
-    "postmortem": {"from":"skills/postmortem","about":"Analyze a failed run or incident after stabilization"}
+    "postmortem": {"from":"skills/postmortem","about":"Analyze a failed run or incident after stabilization"},
+    "test-garden": {"from":"skills/test-garden","about":"Audit a test suite for tests worth copying and prune the rest with before and after numbers"}
   }
 }

@@ -34,6 +34,7 @@
   {"group":"Workflow","title":"Skill audit","file":"skills/audit/SKILL.md"},
   {"group":"Workflow","title":"Skill optimize","file":"skills/optimize/SKILL.md"},
   {"group":"Workflow","title":"Skill postmortem","file":"skills/postmortem/SKILL.md"},
+  {"group":"Workflow","title":"Skill test-garden","file":"skills/test-garden/SKILL.md"},
   {"group":"Workflow","title":"Model routing","file":"workflow/MODEL-ROUTING.md"},
   {"group":"Workflow","title":"Coordination","file":"workflow/COORDINATION.md"},
   {"group":"Workflow","title":"Verification","file":"workflow/VERIFICATION.md"},
