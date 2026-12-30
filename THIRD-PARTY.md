@@ -31,4 +31,4 @@ The [source review](research/sources.md) records platform documentation, studies
 
 See [design references](docs/architecture.md) for the hybrid implementation. [tsrs](https://oxc.rs/docs/guide/usage/typechecker), TypeScript and Node declarations are development tools only. No external source or WebAssembly binary is bundled.
 
-The guide edits draw on [Addy Osmani's Clarity](https://github.com/addyosmani/clarity) for starting with the reader's task and [William Zinsser's On Writing Well](https://www.hopkinsmedicine.org/-/media/faculty-development/zinsser_on_writing_well.pdf) for cutting clutter and naming who acts. The wording is original.
+The guide edits draw on [Addy Osmani's Clarity](https://github.com/addyosmani/clarity) for starting with the reader's task and [William Zinsser's On Writing Well](https://www.harpercollins.com/products/on-writing-well-30th-anniversary-edition-william-zinsser) for cutting clutter and naming who acts. The wording is original.

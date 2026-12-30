@@ -32,7 +32,7 @@
 | 2026-12-22 | `CLAUDE.md` imports `AGENTS.md` | One set of project rules for both clients, with nothing to keep in sync |
 | 2026-12-22 | One personal instruction file for both clients | The two versions differed only in model names, which belong in model routing |
 | 2026-12-22 | Generate the guide from the Markdown | The earlier guide was patched HTML and had to be updated separately |
-| 2026-12-22 | Game skills are an optional pack | The core has to suit any project |
+| 2026-12-22 | Game skills are an optional pack (superseded 2026-12-23) | The core has to suit any project. Replaced by keeping the toolkit independent from domain packs; the pack was retired in 0.2.0 |
 | 2026-12-29 | CI runs on pull requests and main across Node 22, 24 and 26 | The README promises Node 22+; a public repo should prove that on every change. Public Actions minutes are free. Replaces the 2026-12-22 manual-only decision. |
 | 2026-12-22 | CI runs only when started by hand (superseded 2026-12-29) | Matches the local-first workflow. `npm test` is the gate |
 | 2026-12-22 | Bundle the brief with architect and keep handoff independent | Exploration works without a task service, and existing decisions can be handed off without repeating discovery |
