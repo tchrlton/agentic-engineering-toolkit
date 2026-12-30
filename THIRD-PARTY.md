@@ -8,6 +8,8 @@ The [writing skill](skills/writing/SKILL.md) uses original wording and examples.
 
 [JavaScript tooling performance](prompts/javascript-performance.md) links to the [VoidZero Performance Playbook](https://perf.voidzero.dev/) (live edition accessed 2026-12-28). The wrapper is original. The upstream prompts remain with their authors and are not bundled or licensed by this project.
 
+The [test-garden skill](skills/test-garden/SKILL.md), the [pull request evidence standard](workflow/VERIFICATION.md#report-evidence-on-a-pull-request) and `docs/verification-audit.md` apply ideas from Ben Holmes's [It's time to fix your agent's verification loop](https://x.com/BHolmesDev/status/2138010573598032078) of 29 December 2026, which credits Matt Pocock's [tdd skill](https://www.aihero.dev/skills-tdd) and Lauren Tan's gardening metaphor. The wording, buckets and checks are original.
+
 ## Quoted prompts
 
 [Theo's codebase agent prompts](prompts/goated/theo-codebase-agent-prompts.md) are quoted word for word from [his post on X](https://x.com/theo/status/2136193752117252340) of 24 December 2026. They remain his work and are not covered by this repository's MIT license.
