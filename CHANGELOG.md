@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `toolkit find <task>` to suggest modules from a plain description, such as `find merge my PR safely`. The skill catalog now explains how to offer several backends in one skill and how to hand made work to a fresh-context reviewer.
 - Add a live comparison of a skill alone against the same skill with a standing pointer in `AGENTS.md`.
 - Evaluation reports flag runs whose requested effort differs. Live trials record it. Pass `--vary=effort` to compare effort on purpose.
 - Add a [goated prompts](prompts/goated/README.md) section with Theo's ten codebase agent prompts and four everyday diff prompts.

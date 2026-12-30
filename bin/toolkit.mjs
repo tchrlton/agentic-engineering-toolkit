@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const USAGE = `usage:
   toolkit list
+  toolkit find <what you want to do>                  suggest modules for a task, e.g. find merge my PR safely
   toolkit preview <home|project-folder> <module...>   show what would change, write nothing
   toolkit install <home|project-folder> <module...>   copy; stops if an installed file was changed
   toolkit audit   <home|project-folder> <module...>   compare; exit 1 if anything is missing or changed
@@ -46,6 +47,50 @@ function sourceFiles(path) {
     .filter((e) => e.isFile())
     .map((e) => slash(relative(path, join(e.parentPath, e.name))))
     .sort();
+}
+
+// Words that name the same job. Lets "my PR is slow to land" find land-pr and optimize without exact wording.
+const SENSES = [
+  ["check", "test", "verify", "validate", "confirm", "prove", "qa", "run"],
+  ["merge", "land", "ship", "pr", "pull"],
+  ["design", "architecture", "architect", "plan", "structure", "approach", "option", "choice"],
+  ["vague", "unclear", "fuzzy", "idea", "request", "feature", "problem"],
+  ["slow", "cost", "latency", "expensive", "speed", "faster", "cheaper", "token", "optimize", "reduce"],
+  ["fail", "failed", "broke", "broken", "incident", "outage", "crash", "postmortem", "went", "wrong"],
+  ["doc", "documentation", "readme", "copy", "write", "writing", "prose", "portfolio"],
+  ["explain", "visualize", "visualization", "diagram", "interactive", "html", "show", "page"],
+  ["ticket", "handoff", "delegate", "dispatch", "brief", "package", "pass"],
+  ["compare", "benchmark", "eval", "evaluation", "trial", "measure", "performance", "grading"],
+  ["review", "regression", "diff", "change", "bug"],
+  ["stress", "challenge", "risk", "decision", "doubt", "argue"],
+  ["requirement", "spec", "specification", "acceptance", "criteria", "testable"],
+  ["repeat", "repeated", "waste", "gap", "audit", "workflow", "recorded"],
+  ["guard", "guardrail", "deny", "safety", "permission", "protect"],
+  ["role", "subagent", "agent", "helper", "reviewer"],
+  ["start", "starter", "setup", "new", "project", "template", "scaffold"],
+];
+const STOP = new Set("a an and the to of for in on my me i is it be with how what do does can want need help this that from into or".split(" "));
+const stem = (w) => w.replace(/(ings?|ed|es|s)$/, "").replace(/(.)\1$/, "$1") || w;
+const SENSE = new Map(SENSES.flatMap((group, i) => group.map((w) => [stem(w), i])));
+const terms = (text) => {
+  const words = text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w)).map(stem);
+  return new Set(words.map((w) => (SENSE.has(w) ? `~${SENSE.get(w)}` : w)));
+};
+
+// Ranks modules by shared words and senses in their names, summaries and skill descriptions.
+export function findModules(query, root = ROOT) {
+  const wanted = terms(query);
+  if (!wanted.size) return [];
+  const ranked = [];
+  for (const [name, m] of Object.entries(loadModules(root))) {
+    let text = `${name.replace("skill/", "")} ${m.about}`;
+    const file = name.startsWith("skill/") && join(root, m.claude[0].from, "SKILL.md");
+    if (file && existsSync(file)) text += " " + (/^description: (.+)$/m.exec(readFileSync(file, "utf8"))?.[1] ?? "");
+    const have = terms(text);
+    const score = [...wanted].filter((t) => have.has(t)).length;
+    if (score) ranked.push({ name, about: m.about, score });
+  }
+  return ranked.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, 5);
 }
 
 // Resolves modules to a flat list: { to, data, seed, state }.
@@ -156,6 +201,15 @@ function main(argv) {
       console.log(`\n${scope === "home" ? "Personal, installs to home" : "Per project"}`);
       for (const [name, m] of Object.entries(loadModules())) if (m.scope === scope) console.log(`  ${name.padEnd(28)} ${m.about}`);
     }
+    return 0;
+  }
+  if (command === "find") {
+    const query = [where, ...names].filter(Boolean).join(" ");
+    if (!query) throw new UsageError("Say what you want to do, for example: toolkit find review my change");
+    const found = findModules(query);
+    if (!found.length) return console.log("Nothing matched. Run: toolkit list"), 1;
+    for (const f of found) console.log(`  ${f.name.padEnd(28)} ${f.about}`);
+    console.log(`\nPreview one with: toolkit preview <project-folder> ${found[0].name}`);
     return 0;
   }
   if (!["preview", "install", "audit"].includes(command) || !where || !names.length) throw new UsageError("Missing or unknown command.");
