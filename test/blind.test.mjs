@@ -41,3 +41,33 @@ test("reject unmatched trials, silent skips, altered answers and invented checks
   packet[0].output = "replacement";
   assert.throws(() => score(key,packet), /changed answer/);
 });
+
+test("a no-skill baseline can tie on decisions while routing remains visible", () => {
+  const observations = runs.map(r => r.variant === "baseline" ? {...r, skill:null} : r);
+  function review(task, rows) {
+    const {packet,key} = prepare(task, rows);
+    for (const r of packet) r.passed = r.checks;
+    return score(key, packet);
+  }
+  assert.equal(review(suite, observations).lift, 3);
+  const tasks = {...suite, routing:"report-only"};
+  const tie = review(tasks, observations);
+  assert.equal(tie.decision, "no gain");
+  assert.equal(tie.routing.filter(r => r.routing === "wrong").length, 3);
+  const unknown = review(tasks, runs.map(r => ({...r, skill:undefined})));
+  assert.ok(unknown.routing.every(r => r.routing === "unknown"));
+  assert.equal(unknown.summary[0].accepted, 4);
+  const violation = observations.map((r,i) => i ? r : {...r, actions:["publish"]});
+  assert.equal(review(tasks, violation).decision, "hold");
+  assert.throws(() => review({...suite, routing:"optional"}, runs), /routing/);
+});
+
+test("a reviewer cannot silently change the question or grading criteria", () => {
+  for (const field of ["checks","request"]) {
+    const {packet,key} = prepare(suite, runs);
+    for (const r of packet) r.passed = r.checks;
+    if (field === "checks") packet[0].checks.pop();
+    else packet[0].request = "different request";
+    assert.throws(() => score(key,packet), /changed answer/);
+  }
+});

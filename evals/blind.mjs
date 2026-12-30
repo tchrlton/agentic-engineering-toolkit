@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import { evaluate } from "./run.mjs";
 
@@ -17,7 +18,7 @@ export function prepare(suite, observations) {
     throw Error("Match baseline and candidate on model and explicit effort");
   const packet = rows.map(({token, id, output}) => {
     const {request, checks} = suite.cases.find(c => c.id === id);
-    return { token, request, checks, output, passed: null };
+    return { token, request, checks: [...checks], output, passed: null };
   }).sort((a,b) => a.token.localeCompare(b.token));
   return { packet, key: { suite, rows } };
 }
@@ -27,15 +28,19 @@ export function score({suite, rows}, reviews) {
   if (votes.size !== rows.length || reviews.length !== rows.length) throw Error("Missing or duplicate review");
   const graded = rows.map(row => {
     const review = votes.get(row.token);
-    if (!review || review.output !== row.output || !Array.isArray(review.passed))
-      throw Error("Missing grade or changed answer");
+    const task = suite.cases.find(c => c.id === row.id);
+    if (!review || review.output !== row.output || !Array.isArray(review.passed)
+        || review.request !== task.request || !isDeepStrictEqual(review.checks, task.checks))
+      throw Error("Missing grade or changed answer, request or checks");
     return { ...row, passed: review.passed };
   });
   // The evaluator takes the first variant as the baseline, regardless of input order.
   graded.sort((a,b) => a.variant.localeCompare(b.variant));
-  const {summary, regressions, ok} = evaluate(suite, graded);
+  const {summary, regressions, ok, rows: results} = evaluate(suite, graded);
   const lift = summary[1].accepted - summary[0].accepted;
-  return {summary, regressions, lift, decision: !ok ? "hold" : lift > 0 ? "improved" : "no gain"};
+  const routing = results.map(({variant, id, trial, skill, routing}) =>
+    ({variant, id, trial, skill, routing}));
+  return {summary, regressions, lift, routing, decision: !ok ? "hold" : lift > 0 ? "improved" : "no gain"};
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

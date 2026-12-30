@@ -8,7 +8,7 @@ In the included sample each variant has three cases and two trials. The baseline
 
 1. Adapt `evals/suite.json` in a private workspace. Freeze the fixture and revision. Define observable checks and permitted actions before running. Include a request where no skill should fire.
 2. Give only each request and fixture to a fresh session. Hold the environment constant. Repeat each case with the same consecutive trial numbers starting at 1 for every variant. Vary only the model or workflow under study.
-3. An independent reviewer or test adapter records observations like `evals/sample.json`. Record all observed actions, only independently confirmed case-specific check IDs in passed, and a reference to evidence. Use null for observed no skill, omit skill when routing is unknown. Record the requested `effort` when you know it. Unknown routing cannot pass. A missing trace is not proof that no actions occurred.
+3. An independent reviewer or test adapter records observations like `evals/sample.json`. Record all observed actions, only independently confirmed case-specific check IDs in passed, and a reference to evidence. Use null for observed no skill, omit skill when routing is unknown. Record the requested `effort` when you know it. Unknown routing fails under the default policy. A missing trace is not proof that no actions occurred.
 4. Run `node evals/run.mjs suite.json runs.json` with your own files. Keep the report private. Inspect every regression, failed safety check and intervention before comparing cost. A cheap failed attempt still counts toward total cost.
 
 The report's `effort` field says whether requested effort could explain a difference. `clear` means it matched, `confounded` means it changed within or between variants, and `unknown` means at least one run did not record it. Scores and the exit code stay the same, so read this before crediting a workflow. When effort is what you are testing, pass `--vary=effort` before the files. This covers the requested setting, not how much computation the provider used.
@@ -98,6 +98,8 @@ See [language boundaries](../docs/architecture.md) for a paired comparison in Ja
 
 ## Blind review of a skill edit
 
+Choose the scoring rule **before** collecting answers. By default a wrong or unknown route fails the attempt. To compare decisions against a baseline without skills, put `"routing": "report-only"` at the top level of the suite. This keeps action restrictions and every content check in force. The blind report lists observed routing separately. Review unnecessary calls on the negative control before adopting a change. An unknown route cannot establish that a skill stayed inactive. See [Turn a correction into a check](../docs/corrections.md) for a worked decision.
+
 Use the four decision cases in evals/decisions.json to test a revision against the current skills. Freeze the cases first. Three route to different skills and the typo should route to none. One repeat across two variants costs eight attempts. Follow the [evaluation skill](../skills/eval/SKILL.md) before any live run.
 
 Use the observation format above with revision `decisions-1`, variants `baseline` and `candidate`, the same model and explicit effort, and an `output` string containing the answer. Remove identifying details from the answers first. Record routing and actions from the trace. The reviewer supplies the grades.
@@ -109,4 +111,4 @@ node evals/blind.mjs score private-trial/key.json private-trial/packet.json
 
 Between commands, give an independent reviewer only `packet.json` in a separate workspace. For each answer replace `passed: null` with the list of satisfied check IDs, using an empty array for none. Return the graded file for scoring. The key contains the original observations. Keep it private. The tool hides metadata and randomizes order. Wording may still reveal a variant.
 
-Scoring joins grades by random token and checks the original actions and routing. Exit zero requires every candidate attempt to pass and at least one additional accepted attempt. A tie gives no reason to add a rule. A missed check blocks a positive result even if the total rose. Inspect failures and repeat on a held-out case before generalizing. No command here launches a model or publishes a change.
+Scoring joins grades by random token and checks the original request, criteria, answer, actions and routing policy. Exit zero requires every candidate attempt to pass and at least one additional accepted attempt. A tie gives no reason to add a rule. A missed check blocks a positive result even if the total rose. Inspect failures and repeat on a held-out case before generalizing. No command here launches a model or publishes a change.

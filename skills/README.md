@@ -24,6 +24,8 @@ Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/ref
 
 ## Try the decision skills
 
+[Turn a correction into a check](../docs/corrections.md) walks through all three decisions and a failing release gate.
+
 Run `node bin/toolkit.mjs preview ../my-project skill/design-principles skill/project-goals skill/empirical-research`. After reviewing the paths, replace `preview` with `install`. Each skill works alone.
 
 For a faster installer, start with the promise to preserve edits. Define success as a second install that keeps the edited file and restores a missing one. Then try to break the proposed shortcut with an edited file of the same size. If that fails, a favorable timing cannot rescue the shortcut. See the [blind review exercise](../evals/README.md#blind-review-of-a-skill-edit).

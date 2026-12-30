@@ -65,3 +65,5 @@
 | 2026-12-29 | Give tables the full reading pane and keep prose at 72ch | Normal word wrapping reserves space for labels. Wide tables can scroll locally until rows stack on small screens. |
 | 2026-12-29 | Generate a Markdown index alongside the offline guide | Agents can fetch one source from main without running JavaScript. Both outputs use the same chapter order and prompt files. |
 | 2026-12-29 | Show the guide sidebar at 960px and stack table rows at 760px or below | Compact navigation gives intermediate widths room for full tables. At 960px the sidebar leaves 660px for the reading pane. |
+| 2026-12-30 | Allow suites to report routing separately | A baseline without a skill can make the right decision. Require routing by default for existing skill tests and keep action restrictions in both modes. |
+| 2026-12-30 | Check receipts against an independent plan | Successful exits can hide zero work. Missing jobs disappear if the report itself defines the scope. |

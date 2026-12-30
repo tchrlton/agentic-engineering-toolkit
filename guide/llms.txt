@@ -8,6 +8,7 @@
 - [Language boundaries](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/architecture.md)
 - [What you can run](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/capabilities.md)
 - [Skill catalog](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/README.md)
+- [Turn a correction into a check](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/corrections.md)
 - [Run a workflow](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/workflows/README.md)
 - [Worked example](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/examples/README.md)
 - [Connect a host](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/integrations/README.md)

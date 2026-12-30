@@ -3,6 +3,7 @@
   {"group":"Toolkit","title":"Language boundaries","file":"docs/architecture.md"},
   {"group":"Toolkit","title":"What you can run","file":"docs/capabilities.md"},
   {"group":"Toolkit","title":"Skill catalog","file":"skills/README.md"},
+  {"group":"Toolkit","title":"Turn a correction into a check","file":"docs/corrections.md"},
   {"group":"Toolkit","title":"Run a workflow","file":"workflows/README.md"},
   {"group":"Toolkit","title":"Worked example","file":"examples/README.md"},
   {"group":"Toolkit","title":"Connect a host","file":"integrations/README.md"},
