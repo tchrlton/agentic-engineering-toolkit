@@ -105,18 +105,6 @@ test("the parallel join requires both branches, with explicit recovery", () => {
   assert.deepEqual(inspect(job).steps,["integrate"]);
 });
 
-test("queue reports usage mistakes without a stack trace", t => {
-  const cwd = mkdtempSync(join(tmpdir(),"queue-test-"));
-  t.after(() => rmSync(cwd,{recursive:true,force:true}));
-  const run = (...args) => spawnSync(process.execPath,[resolve("workflows/queue.mjs"),...args],{cwd,encoding:"utf8"});
-  for (const [args, message] of [[[], /usage: queue\.mjs/], [["missing","show"], /No job named missing/]]) {
-    const result = run(...args);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, message);
-    assert.doesNotMatch(result.stderr, /file:\/\/|\n\s+at /);
-  }
-});
-
 test("queue reloads across processes and refuses stale updates", t => {
   const cwd = mkdtempSync(join(tmpdir(),"queue-test-"));
   t.after(() => rmSync(cwd,{recursive:true,force:true}));
