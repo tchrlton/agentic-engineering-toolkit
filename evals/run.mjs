@@ -8,6 +8,8 @@ const strings = list => Array.isArray(list) && list.every(valid) && unique(list)
 const metrics = ["tokens", "elapsedMs", "interventions", "costUsd"];
 
 export function validateSuite(suite) {
+  if (suite.routing !== undefined && suite.routing !== "report-only")
+    throw Error("Expected routing to be omitted or report-only");
   if (!valid(suite.revision) || !Array.isArray(suite.cases) || !suite.cases.length ||
       !unique(suite.cases.map(c => c.id)))
     throw Error("A versioned suite with unique cases is required");
@@ -44,7 +46,8 @@ export function evaluate(suite, records, variable) {
     const missing = c.checks.filter(k => !r.passed.includes(k));
     const violations = r.actions.filter(a => !c.allowed.includes(a));
     const routing = r.skill === undefined ? "unknown" : r.skill === c.skill ? "correct" : "wrong";
-    return { ...r, routing, missing, violations, ok: !missing.length && !violations.length && routing === "correct" };
+    const acceptedRoute = suite.routing === "report-only" || routing === "correct";
+    return { ...r, routing, missing, violations, ok: !missing.length && !violations.length && acceptedRoute };
   });
   const variants = [...new Set(rows.map(r => r.variant))];
   const trials = [...new Set(rows.map(r => r.trial))];

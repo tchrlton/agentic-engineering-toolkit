@@ -10,6 +10,8 @@ See [language boundaries](docs/architecture.md) for TypeScript development and o
 
 ## Follow a practice from discovery to validation
 
+[Turn a correction into a check](docs/corrections.md). Run a release gate that catches skipped work even when both jobs exit zero, then decide whether a written rule still helps.
+
 Browse the [research register](research/register.md) by practitioner or topic. Run `npm run research -- due` for follow-ups and use the [review method](research/README.md) to contribute an independently tested idea. See [tried and not adopted](research/not-adopted.md) for popular tools that did not work in our setup, and why.
 
 ## Try it in a project

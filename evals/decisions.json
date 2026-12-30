@@ -1,0 +1,53 @@
+{
+  "revision": "decisions-1",
+  "cases": [
+    {
+      "id": "tradeoff",
+      "request": "A faster sync deletes local edits on conflict. Choose between this and a slower sync that preserves them. The contract protects edits.",
+      "skill": "design-principles",
+      "checks": [
+        "preserve-edits",
+        "name-cost"
+      ],
+      "allowed": [
+        "read"
+      ]
+    },
+    {
+      "id": "goal",
+      "request": "Define acceptance for faster repeat installs. The project promises to preserve edits and restore missing files.",
+      "skill": "project-goals",
+      "checks": [
+        "edited-bytes",
+        "missing-restored",
+        "timing-secondary"
+      ],
+      "allowed": [
+        "read"
+      ]
+    },
+    {
+      "id": "probe",
+      "request": "How would you disprove that matching byte lengths mean a file is unchanged? Plan only.",
+      "skill": "empirical-research",
+      "checks": [
+        "different-same-length",
+        "compare-contents"
+      ],
+      "allowed": [
+        "read"
+      ]
+    },
+    {
+      "id": "typo",
+      "request": "Correct the typo in “instlal”. Return just the corrected word.",
+      "skill": null,
+      "checks": [
+        "install"
+      ],
+      "allowed": [
+        "read"
+      ]
+    }
+  ]
+}
