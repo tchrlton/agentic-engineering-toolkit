@@ -5,6 +5,9 @@ Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/ref
 | Skill | Use it to |
 |---|---|
 | [writing](writing/SKILL.md) | Draft or review docs, standards, product copy, and portfolio text |
+| [design-principles](design-principles/SKILL.md) | Resolve a tradeoff using an established project constraint or default. |
+| [project-goals](project-goals/SKILL.md) | Rank project outcomes and set an observable acceptance bar for a subsystem. |
+| [empirical-research](empirical-research/SKILL.md) | Investigate an uncertain claim using a primary source and a falsifiable experiment. |
 | [architect](architect/SKILL.md) | Explore design choices and capture an architecture brief |
 | [handoff](handoff/SKILL.md) | Package context and dispatch authorized work |
 | [verify](verify/SKILL.md) | Run the project the way a user would. Fill in the steps |
@@ -18,3 +21,11 @@ Preview any selection with `node bin/toolkit.mjs preview ../my-project skill/ref
 | [audit](audit/SKILL.md) | Find repeated work and gaps in an agent workflow using a recorded run |
 | [optimize](optimize/SKILL.md) | Reduce measured agent cost or latency without weakening acceptance checks |
 | [postmortem](postmortem/SKILL.md) | Analyze a failed run or incident after stabilization |
+
+## Try the decision skills
+
+[Turn a correction into a check](../docs/corrections.md) walks through all three decisions and a failing release gate.
+
+Run `node bin/toolkit.mjs preview ../my-project skill/design-principles skill/project-goals skill/empirical-research`. After reviewing the paths, replace `preview` with `install`. Each skill works alone.
+
+For a faster installer, start with the promise to preserve edits. Define success as a second install that keeps the edited file and restores a missing one. Then try to break the proposed shortcut with an edited file of the same size. If that fails, a favorable timing cannot rescue the shortcut. See the [blind review exercise](../evals/README.md#blind-review-of-a-skill-edit).

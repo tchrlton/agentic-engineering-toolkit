@@ -8,6 +8,7 @@
 - [Language boundaries](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/architecture.md)
 - [What you can run](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/capabilities.md)
 - [Skill catalog](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/README.md)
+- [Turn a correction into a check](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/corrections.md)
 - [Run a workflow](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/workflows/README.md)
 - [Worked example](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/examples/README.md)
 - [Connect a host](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/integrations/README.md)
@@ -42,6 +43,9 @@
 
 - [Playbook](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/workflow/PLAYBOOK.md)
 - [Writing for readers](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/writing/SKILL.md)
+- [Choose between competing designs](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/design-principles/SKILL.md)
+- [Define success before choosing a solution](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/project-goals/SKILL.md)
+- [Try to disprove the proposed improvement](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/empirical-research/SKILL.md)
 - [Architecture exploration](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/architect/SKILL.md)
 - [Architecture brief](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/architect/assets/architecture-brief.md)
 - [Handoff](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/handoff/SKILL.md)
@@ -70,4 +74,4 @@
 - [Resources](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/workflow/RESOURCES.md)
 - [Source review](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/research/sources.md)
 - [Decisions](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/decisions.md)
-- [Roadmap](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/roadmap.md)
+- [Adoption checks](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/roadmap.md)

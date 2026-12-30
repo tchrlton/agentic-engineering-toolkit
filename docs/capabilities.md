@@ -18,6 +18,7 @@ Find your problem in the table. Try the first action, then check the result in t
 | Another host needs context | Inspect a [packet](../integrations/README.md) in the queue output | You can see the step and its scope before sending anything |
 | A specialist might help | Choose a [role](../workflow/MODEL-ROUTING.md) and write a [helper brief](../prompts/helper-brief.md) | Ownership and evidence are clear before any authorized launch |
 | A recurring task needs a rule | Apply one [standard](../standards/README.md) to a past defect | A failing fixture catches the original mistake |
+| A green report hides skipped work | Try the [correction exercise](corrections.md) | The same build passes only after both required jobs execute work |
 | A change claims to improve results | Run `npm run eval`, then [adapt the fixture](../evals/README.md) | Compare the same cases and see which failed on retry |
 | A practice might be outdated | Use the [research ledger](../research/README.md) | An original case could disprove the recommendation |
 | Personal defaults vary across projects | Preview `home workflow instructions` using [setup](getting-started.md) | Review the paths and editable seeds before opting in |

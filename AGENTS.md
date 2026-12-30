@@ -23,3 +23,7 @@ Edit the typed sources and rebuild their outputs as described in [language bound
 - Conventional Commits with a scope: `feat(tools): add a port helper`.
 
 Record decisions in `docs/decisions.md`, with the reason.
+
+The [decision skills](skills/README.md#try-the-decision-skills) are optional. For a recurring correction, [turn it into a runnable example](docs/corrections.md#decide-what-to-keep) and cover the failure in the relevant test.
+
+For an installer change, preserve edited seeds before optimizing throughput. Exercise a repeat install in a temporary target with `node --test test/installer.test.mjs`.

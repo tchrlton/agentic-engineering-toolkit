@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-30 | Offer three decision skills separately | An existing contract, an unclear target and an uncertain claim need different evidence. Keep project facts in the receiving repository. |
 | 2026-12-29 | Add an optional writing skill that infers the audience | READMEs, standards, and public copy need different checks. Project context usually establishes the reader and purpose without an intake step. |
 | 2026-12-28 | Use tsrs for the standalone type check and keep TypeScript for JavaScript emit | Both checkers covered the same project files and reported the same seeded assignment error. The default tsrs check was over ten times faster in the local trial. |
 | 2026-12-28 | Link to VoidZero’s live playbook from a reusable performance prompt | Tool versions and migration prerequisites change. A single upstream copy keeps the prompts and their approval conditions together. |
@@ -32,7 +33,7 @@
 | 2026-12-22 | `CLAUDE.md` imports `AGENTS.md` | One set of project rules for both clients, with nothing to keep in sync |
 | 2026-12-22 | One personal instruction file for both clients | The two versions differed only in model names, which belong in model routing |
 | 2026-12-22 | Generate the guide from the Markdown | The earlier guide was patched HTML and had to be updated separately |
-| 2026-12-22 | Game skills are an optional pack | The core has to suit any project |
+| 2026-12-22 | Game skills are an optional pack (superseded 2026-12-23) | The core has to suit any project. Replaced by keeping the toolkit independent from domain packs; the pack was retired in 0.2.0 |
 | 2026-12-29 | CI runs on pull requests and main across Node 22, 24 and 26 | The README promises Node 22+; a public repo should prove that on every change. Public Actions minutes are free. Replaces the 2026-12-22 manual-only decision. |
 | 2026-12-22 | CI runs only when started by hand (superseded 2026-12-29) | Matches the local-first workflow. `npm test` is the gate |
 | 2026-12-22 | Bundle the brief with architect and keep handoff independent | Exploration works without a task service, and existing decisions can be handed off without repeating discovery |
@@ -64,3 +65,6 @@
 | 2026-12-29 | Give tables the full reading pane and keep prose at 72ch | Normal word wrapping reserves space for labels. Wide tables can scroll locally until rows stack on small screens. |
 | 2026-12-29 | Generate a Markdown index alongside the offline guide | Agents can fetch one source from main without running JavaScript. Both outputs use the same chapter order and prompt files. |
 | 2026-12-29 | Show the guide sidebar at 960px and stack table rows at 760px or below | Compact navigation gives intermediate widths room for full tables. At 960px the sidebar leaves 660px for the reading pane. |
+| 2026-12-30 | Allow suites to report routing separately | A baseline without a skill can make the right decision. Require routing by default for existing skill tests and keep action restrictions in both modes. |
+| 2026-12-30 | Check receipts against an independent plan | Successful exits can hide zero work. Missing jobs disappear if the report itself defines the scope. |
+| 2026-12-30 | Keep the decision skills optional and run the correction examples in tests | The [pilot](corrections.md#decide-what-to-keep) showed no decision gain from availability alone. A stale receipt gives the test a concrete failure to catch. |
