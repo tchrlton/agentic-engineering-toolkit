@@ -42,6 +42,9 @@
 
 - [Playbook](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/workflow/PLAYBOOK.md)
 - [Writing for readers](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/writing/SKILL.md)
+- [Choose between competing designs](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/design-principles/SKILL.md)
+- [Define success before choosing a solution](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/project-goals/SKILL.md)
+- [Try to disprove the proposed improvement](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/empirical-research/SKILL.md)
 - [Architecture exploration](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/architect/SKILL.md)
 - [Architecture brief](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/architect/assets/architecture-brief.md)
 - [Handoff](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/skills/handoff/SKILL.md)

@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-30 | Offer three decision skills separately | An existing contract, an unclear target and an uncertain claim need different evidence. Keep project facts in the receiving repository. |
 | 2026-12-29 | Add an optional writing skill that infers the audience | READMEs, standards, and public copy need different checks. Project context usually establishes the reader and purpose without an intake step. |
 | 2026-12-28 | Use tsrs for the standalone type check and keep TypeScript for JavaScript emit | Both checkers covered the same project files and reported the same seeded assignment error. The default tsrs check was over ten times faster in the local trial. |
 | 2026-12-28 | Link to VoidZero’s live playbook from a reusable performance prompt | Tool versions and migration prerequisites change. A single upstream copy keeps the prompts and their approval conditions together. |
