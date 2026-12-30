@@ -10,6 +10,7 @@ Use `docs/README.md` to locate relevant guidance. For resumed work, compare `doc
 - Run: `<fill: exact command>`
 - Smallest useful check: `<fill: exact command, and how to run one test>`
 - Full check before a PR: `<fill: exact command>`
+- Testing style: <fill: what to test, what not to test, and one test file worth copying. Agents copy what they find>
 
 ## Constraints
 
