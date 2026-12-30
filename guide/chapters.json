@@ -44,7 +44,6 @@
   {"group":"Reference","title":"T3 Code","file":"docs/t3-code.md"},
   {"group":"Reference","title":"Resources","file":"workflow/RESOURCES.md"},
   {"group":"Reference","title":"Source review","file":"research/sources.md"},
-  {"group":"Reference","title":"Audit coverage","file":"research/coverage.md"},
   {"group":"Reference","title":"Decisions","file":"docs/decisions.md"},
   {"group":"Reference","title":"Roadmap","file":"docs/roadmap.md"}
 ]
