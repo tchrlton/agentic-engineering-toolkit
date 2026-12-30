@@ -1,6 +1,6 @@
 # From practice to evidence
 
-Start with the [research register](register.md). Each entry tracks one technique and links to a source worth following. The stage belongs to the technique, never to the person. Use the [source review](sources.md) and [audit coverage](coverage.md) for historical context.
+Start with the [research register](register.md). Each entry tracks one technique and links to a source worth following. The stage belongs to the technique, never to the person. Use the [source review](sources.md) for historical context.
 
 ## Make a decision
 
