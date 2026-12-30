@@ -75,4 +75,4 @@
 - [Source review](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/research/sources.md)
 - [Audit coverage](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/research/coverage.md)
 - [Decisions](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/decisions.md)
-- [Roadmap](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/roadmap.md)
+- [Adoption checks](https://raw.githubusercontent.com/tchrlton/agentic-engineering-toolkit/main/docs/roadmap.md)
