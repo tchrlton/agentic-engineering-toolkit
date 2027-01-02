@@ -13,6 +13,7 @@
     "research": "node research/register.mjs",
     "build:types": "tsc -p tsconfig.json",
     "check:types": "tsrs -p tsconfig.json --noEmit",
+    "verify:wasm": "npm run build:rust && node dev/verify-wasm.mjs",
     "build:rust": "node dev/build-rust.mjs",
     "build:native": "node dev/build-rust.mjs --native",
     "bench": "node dev/bench.mjs",
