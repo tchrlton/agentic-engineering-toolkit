@@ -20,6 +20,8 @@ options:
                                (files that are yours to edit are never overwritten)`;
 
 class UsageError extends Error {}
+// A mistyped module name. The full usage text would hide the suggestion.
+class UnknownModule extends UsageError {}
 const slash = (path) => path.split(sep).join("/");
 const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
 
@@ -59,7 +61,7 @@ const SENSES = [
   ["fail", "failed", "broke", "broken", "incident", "outage", "crash", "postmortem", "went", "wrong"],
   ["doc", "documentation", "readme", "copy", "write", "writing", "prose", "portfolio"],
   ["explain", "visualize", "visualization", "diagram", "interactive", "html", "show", "page"],
-  ["ticket", "handoff", "delegate", "dispatch", "brief", "package", "pass"],
+  ["ticket", "handoff", "hand", "delegate", "dispatch", "brief", "package", "pass"],
   ["compare", "benchmark", "eval", "evaluation", "trial", "measure", "performance", "grading"],
   ["review", "regression", "diff", "change", "bug"],
   ["stress", "challenge", "risk", "decision", "doubt", "argue"],
@@ -95,6 +97,25 @@ export function findModules(query, root = ROOT) {
   return ranked.sort((a, b) => b.score - a.score || nameScore(b) - nameScore(a) || a.name.localeCompare(b.name)).slice(0, 5);
 }
 
+// Edits needed to turn one word into the other.
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// The module a mistyped name most likely meant, with or without "skill/". Allows one edit per three letters.
+function closestModule(name, known) {
+  const bare = (text) => text.toLowerCase().replace(/^skills?\//, "");
+  const typed = bare(name);
+  const [best] = known.map((k) => [k, distance(typed, bare(k))]).sort((a, b) => a[1] - b[1]);
+  return best[1] <= Math.floor(typed.length / 3) ? best[0] : null;
+}
+
 // Resolves modules to a flat list: { to, data, seed, state }.
 // state: missing | same | changed | yours (a seeded file that already exists)
 export function plan({ target, names, clients, home = false, root = ROOT }) {
@@ -102,7 +123,10 @@ export function plan({ target, names, clients, home = false, root = ROOT }) {
   const files = new Map();
   for (const name of names) {
     const module = Object.hasOwn(modules, name) && modules[name];
-    if (!module) throw new UsageError(`Unknown module "${name}". Run: toolkit list`);
+    if (!module) {
+      const close = closestModule(name, Object.keys(modules));
+      throw new UnknownModule(`Unknown module "${name}". ${close ? `Did you mean ${close}?` : "Run: toolkit list"}`);
+    }
     if ((module.scope === "home") !== home)
       throw new UsageError(`"${name}" installs to ${module.scope === "home" ? '"home"' : "a project folder"}.`);
     const entries = clients.flatMap((client) => module[client]);
@@ -247,7 +271,7 @@ if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(f
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    console.error(error instanceof UsageError ? `${error.message}\n\n${USAGE}` : error.message);
+    console.error(error instanceof UsageError && !(error instanceof UnknownModule) ? `${error.message}\n\n${USAGE}` : error.message);
     process.exitCode = error instanceof UsageError ? 2 : 1;
   }
 }
