@@ -38,3 +38,5 @@ The guide edits draw on [Addy Osmani's Clarity](https://github.com/addyosmani/cl
 The three decision skills and blind review exercise draw on Lauren Tan’s [description of the roles](https://x.com/poteto/status/2137630422595231887) and [project diagrams](https://x.com/poteto/status/2137749795133354178). The prompts, cases and code here are original.
 
 The [correction exercise](docs/corrections.md) also draws on [Vox’s suggested adaptation](https://x.com/Voxyz_ai/status/2137843243492532241). It uses original fixtures and no third-party assets.
+
+[Zero](https://github.com/vercel-labs/zerolang) is an optional external verifier. No binary or source is bundled.

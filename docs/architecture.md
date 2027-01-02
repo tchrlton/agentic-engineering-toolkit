@@ -33,6 +33,8 @@ npm run build:rust
 node evals/compare.mjs --rust
 ```
 
+For an optional check, put [Zero 0.21.2](https://github.com/vercel-labs/zerolang/releases/tag/v0.21.2) on PATH as `zero` or set `ZERO` to the executable path. Run `npm run verify:wasm` from the repository root. It rebuilds the fixed one-page module, validates and statically checks the same bytes under wasm32-core and compares 14,000 draws with JavaScript. The verifier checks loop bounds, while the draw function has no memory operations. This check needs no native host linker.
+
 Each of 2,000 deterministic bootstrap draws resamples whole cases with replacement, preserving matched variants and all repeated attempts. The reported range uses the 2.5th and 97.5th percentiles. Correlated tasks or tiny suites can produce misleading ranges. The three synthetic cases illustrate the format only. Never use this statistic to waive a failure.
 
 After building both backends, run `npm run bench`. It checks every draw for parity and times five batches of 10,000 cases. Native timings include subprocess startup and result transfer. WebAssembly is already loaded. Grading and input file reads are excluded. Recheck on the target machine before opting in. The JS implementation is the reference. Rust receives only counts and a seed. Keep parsing, authorization, and evidence handling in the host.

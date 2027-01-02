@@ -73,3 +73,7 @@
 | 2026-12-30 | Allow suites to report routing separately | A baseline without a skill can make the right decision. Require routing by default for existing skill tests and keep action restrictions in both modes. |
 | 2026-12-30 | Check receipts against an independent plan | Successful exits can hide zero work. Missing jobs disappear if the report itself defines the scope. |
 | 2026-12-30 | Keep the decision skills optional and run the correction examples in tests | The [pilot](corrections.md#decide-what-to-keep) showed no decision gain from availability alone. A stale receipt gives the test a concrete failure to catch. |
+
+## Bounded resampling module
+
+Use one fixed 64 KiB page for the allocation-free WebAssembly draw so the optional core verification needs no memory exception. Keep Zero outside the installer and default test path.
