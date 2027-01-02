@@ -4,7 +4,8 @@ import { build } from "../guide/build.mjs";
 
 // Test the code inside the built page, so a mistake while inlining it also fails here.
 const html = build();
-const script = html.slice(html.indexOf("// Full-text search for the guide."), html.indexOf("(() => {\n"));
+const start = html.indexOf("// Full-text search for the guide.");
+const script = html.slice(start, html.indexOf("(() => {\n", start));
 const { queryWords, findSections, excerpt, matchParts } =
   new Function(script + "\nreturn { queryWords, findSections, excerpt, matchParts };")();
 const section = (chapter, heading, ...blocks) => ({ chapter, heading, blocks });

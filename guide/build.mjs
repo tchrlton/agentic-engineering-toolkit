@@ -59,18 +59,23 @@ export function build(chapters = loadSources()) {
     if (file === "guide/index.html") return "#getting-started";
     throw Error("Missing guide chapter for " + file + " linked from " + from);
   };
-  const articles = chapters.map((c) => {
+  const pathButton = (file) => `<button class="path" data-copy="path" title="Copy repository path" aria-label="Copy path ${file}">${file}</button>`;
+  const articles = chapters.map((c, index) => {
     const body = c.parts
       .map(([file, md], i) => {
         const body = file.endsWith("/SKILL.md") ? md.replace(/^---\n[\s\S]*?\n---\n/, "") : md;
         const text = body.replace(/^# (.*)\n/, i ? "## $1\n" : "");
-        const html = render(text, { prefix: c.id, link: linker(file) });
+        let html = render(text, { prefix: c.id, link: linker(file) });
+        if (c.id === "getting-started") html = html.replace(/<ol>([\s\S]*?)<\/ol>/, (_, items) =>
+          `<ol class="checklist">${items.replace(/<li>([\s\S]*?)<\/li>/g, '<li><label><input type="checkbox">$1</label></li>')}</ol>`);
         if (!i) return html;
+        html = html.replace(/<\/h2>/, (end) => end + pathButton(file));
         const anchor = `id="${c.id}/${posix.basename(file, ".md")}"`;
         return html.includes(anchor) ? `<section>${html}</section>` : `<section ${anchor}>${html}</section>`;
       })
       .join("\n");
-    return `<article id="${c.id}" hidden><p class="group">${c.group}</p><h1 tabindex="-1">${c.title}</h1>\n${body}</article>`;
+    const tools = `<div class="tools">${c.group}  /  ${index + 1} of ${chapters.length}<button data-copy="chapter">Copy chapter</button></div>`;
+    return `<article id="${c.id}"${index ? " hidden" : ""}>${tools}<p class="group">${c.group}</p><h1 tabindex="-1">${c.title}</h1>${pathButton(c.parts[0][0])}\n${body}</article>`;
   });
   let group;
   const nav = chapters

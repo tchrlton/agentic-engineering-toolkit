@@ -44,6 +44,13 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0}
 #results{min-height:100vh}
 mark{background:var(--tint);color:inherit;border-radius:3px;font-weight:600}
 [hidden]{display:none!important}
+.linked article{display:none}
+html{scrollbar-gutter:stable}
+.code button{min-width:66px}
+#resources [role=status]{min-height:17px}
+/* A filter with few matches must not shorten the page under the reader. */
+#resources,#research-register{min-height:100vh}
+[role=status],output{font-variant-numeric:tabular-nums}
 @media(width < 960px){.layout{display:block;padding-top:14px}aside{position:static;max-height:none;margin-bottom:26px}nav{display:none}aside select{display:block}}
 @media(max-width:760px){
 table{overflow-wrap:anywhere}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}td{display:block;border:0;padding:3px 0}td::before{content:attr(data-label);display:block;font-size:13px;color:var(--sub)}
@@ -105,6 +112,17 @@ th{background:var(--soft)}th,td{padding:10px}
 <!--nav-->
 </nav></aside>
 <main><div id="results" hidden></div>
+<script>
+// Show the linked chapter, or room for search results, while the rest of the page still loads.
+(() => {
+  const id = location.hash.slice(1).split("/")[0], search = /[?&]q=/.test(location.search);
+  if (!id && !search) return;
+  document.documentElement.className = "linked";
+  const style = document.head.appendChild(document.createElement("style"));
+  style.id = "linked";
+  try { style.textContent = (id ? "article#" + CSS.escape(decodeURIComponent(id)) : "#results") + "{display:block!important}"; } catch {}
+})();
+</script>
 <!--articles-->
 <script type="application/json" id="routes"><!--routes--></script>
 <div class="pager"><a></a><a></a></div>

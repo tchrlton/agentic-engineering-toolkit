@@ -13,22 +13,6 @@
     button.dataset.copy = value;
     return button;
   }
-  articles.forEach((article, index) => {
-    const tools = document.createElement("div");
-    tools.className = "tools";
-    tools.textContent = article.querySelector(".group").textContent + "  /  " + (index + 1) + " of " + articles.length;
-    tools.append(copyButton("Copy chapter", "chapter"));
-    article.prepend(tools);
-    sources[article.id].forEach(([file], i) => {
-      const button = copyButton(file, "path");
-      button.className = "path";
-      button.title = "Copy repository path";
-      button.setAttribute("aria-label", "Copy path " + file);
-      const container = i ? article.querySelectorAll("section")[i - 1] : article;
-      container.querySelector("h1,h2").after(button);
-    });
-  });
-
   // Keep interactive fields local to this page and derive their labels from the guide.
   const routes = JSON.parse($("#routes").textContent);
   const chooser = document.createElement("select");
@@ -53,16 +37,6 @@
   $("#run-a-workflow h2").before(preview, steps);
   chooser.onchange();
 
-  const list = $("#getting-started ol");
-  if (list) {
-    list.className = "checklist";
-    for (const item of list.children) {
-      const label = document.createElement("label"), box = document.createElement("input");
-      box.type = "checkbox";
-      label.append(box, ...item.childNodes);
-      item.append(label);
-    }
-  }
   const library = $("#resources");
   const filter = document.createElement("input");
   filter.type = "search";
@@ -318,6 +292,8 @@
     if (!labels.has(button)) labels.set(button, button.textContent);
     const original = labels.get(button);
     function setLabel(text) {
+      // Keep the width, so nothing beside the button moves.
+      button.style.minWidth = text === original ? "" : button.getBoundingClientRect().width + "px";
       button.textContent = text;
       if (button.dataset.copy === "path") searchIndex.delete(button.closest("article"));
     }
@@ -346,4 +322,6 @@
   });
   if (new URLSearchParams(location.search).has("q")) route();
   else show(false);
+  document.documentElement.classList.remove("linked");
+  $("#linked")?.remove();
 })();
