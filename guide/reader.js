@@ -143,6 +143,13 @@
   // While searching, the address to return to and the scroll position there.
   let searching = null, lastHash = location.hash;
   for (const a of links) select.add(new Option(a.textContent, a.hash));
+  const siteTitle = document.title, sidebar = $("nav");
+  // Scroll the sidebar only, and only when the link is out of view.
+  function revealCurrent(link) {
+    const box = sidebar.getBoundingClientRect(), at = link.getBoundingClientRect();
+    const top = Math.max(box.top, 0), bottom = Math.min(box.bottom, innerHeight);
+    if (at.top < top || at.bottom > bottom) sidebar.scrollTop += at.top - (top + bottom - at.height) / 2;
+  }
   function show(focus) {
     searching = null;
     lastHash = location.hash;
@@ -164,10 +171,12 @@
     for (const a of articles) a.hidden = a !== current;
     for (const a of links) a.hash === "#" + current.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     select.value = "#" + current.id;
+    document.title = (index ? current.querySelector("h1").textContent + " · " : "") + siteTitle;
     const target = id.includes("/") && document.getElementById(id);
     if (target && current === register) { topic.value = ""; stage.selectedIndex = 0; filterResearch(); }
     if (target) target.scrollIntoView();
     else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
+    revealCurrent(links[index]);
   }
   // Index on first search. Filters hide blocks but leave their text searchable.
   function chapterSections(article) {

@@ -12,7 +12,10 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 system-ui,sa
 .app{max-width:1600px;margin:auto;padding:0 20px;overflow-wrap:anywhere}
 header{padding:22px 0;border-bottom:1px solid var(--line);font:500 clamp(24px,4vw,34px)/1.15 Georgia,serif;letter-spacing:-.02em}
 .layout{display:grid;grid-template-columns:216px minmax(0,1fr);gap:44px;padding:24px 0 60px}
-aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding:3px}
+aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);display:flex;flex-direction:column;padding:3px}
+/* The header pushes the end of the sidebar below the window until the page scrolls. Keep its last links reachable. */
+nav{overflow:auto;min-height:0;margin:8px -3px 0;padding:3px 3px 170px;scroll-padding-bottom:170px}
+aside input{flex:none}
 nav p{margin:16px 0 4px 10px;font-size:13px;color:var(--sub)}
 nav a{display:block;padding:6px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:15px}
 nav a:hover{background:var(--soft)}
@@ -1199,6 +1202,13 @@ function matchParts(text, words) {
   // While searching, the address to return to and the scroll position there.
   let searching = null, lastHash = location.hash;
   for (const a of links) select.add(new Option(a.textContent, a.hash));
+  const siteTitle = document.title, sidebar = $("nav");
+  // Scroll the sidebar only, and only when the link is out of view.
+  function revealCurrent(link) {
+    const box = sidebar.getBoundingClientRect(), at = link.getBoundingClientRect();
+    const top = Math.max(box.top, 0), bottom = Math.min(box.bottom, innerHeight);
+    if (at.top < top || at.bottom > bottom) sidebar.scrollTop += at.top - (top + bottom - at.height) / 2;
+  }
   function show(focus) {
     searching = null;
     lastHash = location.hash;
@@ -1220,10 +1230,12 @@ function matchParts(text, words) {
     for (const a of articles) a.hidden = a !== current;
     for (const a of links) a.hash === "#" + current.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     select.value = "#" + current.id;
+    document.title = (index ? current.querySelector("h1").textContent + " · " : "") + siteTitle;
     const target = id.includes("/") && document.getElementById(id);
     if (target && current === register) { topic.value = ""; stage.selectedIndex = 0; filterResearch(); }
     if (target) target.scrollIntoView();
     else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
+    revealCurrent(links[index]);
   }
   // Index on first search. Filters hide blocks but leave their text searchable.
   function chapterSections(article) {
