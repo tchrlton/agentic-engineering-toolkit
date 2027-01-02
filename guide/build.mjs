@@ -84,10 +84,11 @@ export function build(chapters = loadSources()) {
   const slots = {
     routes: JSON.stringify(routes), nav, articles: articles.join("\n"), count: chapters.length,
     sources: JSON.stringify(markdown).replaceAll("<", "\\u003c"),
+    search: read("guide/search.mjs").replace(/^export /gm, ""),
     reader: read("guide/reader.js"),
     license: read("LICENSE").replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
   };
-  return read("guide/template.html").replace(/<!--(nav|articles|count|sources|reader|license|routes)-->/g, (_, key) => slots[key]);
+  return read("guide/template.html").replace(/<!--(nav|articles|count|sources|search|reader|license|routes)-->/g, (_, key) => slots[key]);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

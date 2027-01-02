@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rank guide search by chapter title, then heading, then text. Separate words match in any order. Press `/` to search and Enter to open the first result. Back returns to the results.
 - Add `toolkit find <task>` to suggest modules from a plain description, such as `find merge my PR safely`. The skill catalog now explains how to offer several backends in one skill and how to hand made work to a fresh-context reviewer.
 - Add a live comparison of a skill alone against the same skill with a standing pointer in `AGENTS.md`.
 - Evaluation reports flag runs whose requested effort differs. Live trials record it. Pass `--vary=effort` to compare effort on purpose.

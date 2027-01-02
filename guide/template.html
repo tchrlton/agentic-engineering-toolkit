@@ -38,6 +38,8 @@ th{font-size:13px;color:var(--sub)}
 hr{border:0;border-top:1px solid var(--line);margin:28px 0}
 #results a{display:block;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
 #results span{display:block;color:var(--sub);font-size:14px}
+#results{min-height:100vh}
+mark{background:var(--tint);color:inherit;border-radius:3px;font-weight:600}
 [hidden]{display:none!important}
 @media(width < 960px){.layout{display:block;padding-top:14px}aside{position:static;max-height:none;margin-bottom:26px}nav{display:none}aside select{display:block}}
 @media(max-width:760px){
@@ -95,7 +97,7 @@ th{background:var(--soft)}th,td{padding:10px}
 </header>
 <div class="shortcuts"><a href="#what-you-can-run">Overview</a><a href="#run-a-workflow">Workflows</a><a href="#evaluate-an-agent">Evals</a><a href="#skill-catalog">Skills</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#research-register">Research</a><a href="#resources">Resources</a></div>
 <div class="layout">
-<aside><input type="search" id="query" placeholder="Search the guide" aria-label="Search the guide"><select aria-label="Go to chapter"></select>
+<aside><input type="search" id="query" placeholder="Search the guide" aria-label="Search the guide" aria-keyshortcuts="/ Control+K"><select aria-label="Go to chapter"></select>
 <nav aria-label="Chapters">
 <!--nav-->
 </nav></aside>
@@ -112,6 +114,7 @@ th{background:var(--soft)}th,td{padding:10px}
 <dialog class="manual" aria-label="Copy manually"><div class="row"><b>Copy manually</b><button>Close</button></div><textarea readonly aria-label="Text to copy"></textarea></dialog>
 <script type="application/json" id="sources"><!--sources--></script>
 <script>
+<!--search-->
 <!--reader-->
 </script>
 </body>
