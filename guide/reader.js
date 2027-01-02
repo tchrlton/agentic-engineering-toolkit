@@ -287,7 +287,7 @@
   if (matchMedia("(hover:hover)").matches) query.placeholder = "Search, or press /";
   select.addEventListener("change", () => { location.hash = select.value; });
   manual.querySelector("button").onclick = () => manual.close();
-  const labels = new WeakMap();
+  const labels = new WeakMap(), resets = new WeakMap();
   document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-copy]");
     if (!button) return;
@@ -320,7 +320,9 @@
       manual.showModal();
       field.select();
     }
-    setTimeout(() => setLabel(original), 1600);
+    // A second press starts the message again, so the first timer must not end it early.
+    clearTimeout(resets.get(button));
+    resets.set(button, setTimeout(() => setLabel(original), 1600));
   });
   if (new URLSearchParams(location.search).has("q")) route();
   else show(false);

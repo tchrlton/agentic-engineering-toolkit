@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The guide shows its chapter while the page loads, keeps the current chapter in view in the sidebar, names it in the tab and fits phones better.
 - Suggest the closest module when a name is mistyped, and read "hand work to another agent" as a handoff in `toolkit find`.
 - Rank guide search by chapter title, then heading, then text. Separate words match in any order. Press `/` to search and Enter to open the first result. Back returns to the results.
 - Add `toolkit find <task>` to suggest modules from a plain description, such as `find merge my PR safely`. The skill catalog now explains how to offer several backends in one skill and how to hand made work to a fresh-context reviewer.
