@@ -44,6 +44,27 @@ export function buildIndex(chapters = loadSources()) {
   return lines.join("\n") + "\n";
 }
 
+// Controls are written here rather than by the reader, so nothing moves when its script runs.
+const stepNames = Object.fromEntries(Object.entries(routes).map(([name, steps]) => [name, steps.map((step) =>
+  Array.isArray(step) ? "In parallel: " + step.join(" + ") : step === "approval" ? "Pause for the owner's decision" : step)]));
+
+function addControls(id, html) {
+  if (id === "getting-started") return html.replace(/<ol>([\s\S]*?)<\/ol>/, (_, items) =>
+    `<ol class="checklist">${items.replace(/<li>([\s\S]*?)<\/li>/g, '<li><label><input type="checkbox">$1</label></li>')}</ol>`);
+  if (id === "run-a-workflow") {
+    const names = Object.keys(stepNames);
+    return html.replace("<h2", () => `<label>Preview the steps in a workflow<select aria-label="Preview a workflow" style="display: block;">${names.map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label>` +
+      `<ol aria-live="polite">${stepNames[names[0]].map((step) => `<li>${step}</li>`).join("")}</ol><h2`);
+  }
+  if (id === "evaluating-a-skill") return html.replace(/<tbody>([\s\S]*?)<\/tbody><\/table><\/div>/, (table) => table.replace(/<tr>(.*?)<\/tr>/g, (row) => {
+    const name = /<td[^>]*>(.*?)<\/td>/.exec(row)[1].replace(/<[^>]+>/g, "");
+    let column = 0;
+    return row.replace(/<td data-label="([^"]*)">(.*?)<\/td>/g, (cell, label) =>
+      column++ ? cell.replace(/<\/td>$/, () => `<textarea rows="1" aria-label="${name}, ${label}"></textarea></td>`) : cell);
+  }) + '<button data-copy="trials">Copy trial results</button>');
+  return html;
+}
+
 export function build(chapters = loadSources()) {
   const byFile = new Map(chapters.map((c) => [c.file ?? c.folder + "/README.md", c.id]));
   const promptChapter = chapters.find((c) => c.folder);
@@ -65,9 +86,7 @@ export function build(chapters = loadSources()) {
       .map(([file, md], i) => {
         const body = file.endsWith("/SKILL.md") ? md.replace(/^---\n[\s\S]*?\n---\n/, "") : md;
         const text = body.replace(/^# (.*)\n/, i ? "## $1\n" : "");
-        let html = render(text, { prefix: c.id, link: linker(file) });
-        if (c.id === "getting-started") html = html.replace(/<ol>([\s\S]*?)<\/ol>/, (_, items) =>
-          `<ol class="checklist">${items.replace(/<li>([\s\S]*?)<\/li>/g, '<li><label><input type="checkbox">$1</label></li>')}</ol>`);
+        let html = addControls(i ? "" : c.id, render(text, { prefix: c.id, link: linker(file) }));
         if (!i) return html;
         html = html.replace(/<\/h2>/, (end) => end + pathButton(file));
         const anchor = `id="${c.id}/${posix.basename(file, ".md")}"`;
@@ -87,7 +106,7 @@ export function build(chapters = loadSources()) {
   // Keep the Markdown available to offline readers, including skill frontmatter.
   const markdown = Object.fromEntries(chapters.map(c => [c.id, c.parts]));
   const slots = {
-    routes: JSON.stringify(routes), nav, articles: articles.join("\n"), count: chapters.length,
+    routes: JSON.stringify(stepNames), nav, articles: articles.join("\n"), count: chapters.length,
     sources: JSON.stringify(markdown).replaceAll("<", "\\u003c"),
     search: read("guide/search.mjs").replace(/^export /gm, ""),
     reader: read("guide/reader.js"),

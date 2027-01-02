@@ -48,6 +48,9 @@ mark{background:var(--tint);color:inherit;border-radius:3px;font-weight:600}
 [hidden]{display:none!important}
 .linked article{display:none}
 html{scrollbar-gutter:stable}
+#announcer{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* A heading takes focus so reading starts there. It is not a control, so it needs no ring. */
+h1:focus{outline:none}
 .code button{min-width:66px}
 #resources [role=status]{min-height:17px}
 /* A filter with few matches must not shorten the page under the reader. */
@@ -67,7 +70,8 @@ header{padding:24px 0 16px;border:0}
 button{cursor:pointer;background:var(--page)}
 @media(hover:hover) and (pointer:fine){button:hover,.shortcuts a:hover,.pager a:hover{background:var(--tint);color:var(--brand)}}
 header button{background:var(--brand);color:var(--page);border-color:var(--brand)}
-.shortcuts{border-block:1px solid var(--line);padding:8px 0;gap:4px}
+.shortcuts{border-block:1px solid var(--line);padding:8px 0}
+.shortcuts>div{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
 .shortcuts a,.pager a{padding:7px 10px;border-radius:7px;text-decoration:none}
 .tools{color:var(--sub);margin-bottom:10px}
 .tools button,.path{padding:5px 9px;font-size:13px}
@@ -94,10 +98,10 @@ button,.shortcuts a,.pager a,nav a,#results a{-webkit-tap-highlight-color:transp
 button{user-select:none;-webkit-user-select:none}
 button:active,.shortcuts a:active,.pager a:active,nav a:active,#results a:active{background:var(--tint)}
 header button:active{background:var(--ink)}
-/* Below the sidebar width, keep the shortcuts on one row that scrolls sideways. */
-@media(width < 960px){.shortcuts{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:6px 3px}.shortcuts a{flex:none}}
+/* Below the sidebar width, keep the shortcuts on one row that scrolls sideways. The faded edge says there is more. */
+@media(width < 960px){.shortcuts{padding:3px 0}.shortcuts>div{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:3px 32px 3px 3px;scroll-padding-inline:3px 32px;mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}.shortcuts a{flex:none}}
 @media(pointer:coarse){
-.shortcuts{scrollbar-width:none}
+.shortcuts>div{scrollbar-width:none}
 .shortcuts a,.pager a,nav a{min-height:44px;display:flex;align-items:center}
 header button,aside select,#results button{min-height:44px}
 .tools button,.path,.code button{min-height:40px}
@@ -124,7 +128,7 @@ input,select,textarea{font-size:16px}
   </div>
   <button data-copy="all">Copy all Markdown</button>
 </header>
-<div class="shortcuts"><a href="#what-you-can-run">Overview</a><a href="#run-a-workflow">Workflows</a><a href="#evaluate-an-agent">Evals</a><a href="#skill-catalog">Skills</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#research-register">Research</a><a href="#resources">Resources</a></div>
+<div class="shortcuts"><div><a href="#what-you-can-run">Overview</a><a href="#run-a-workflow">Workflows</a><a href="#evaluate-an-agent">Evals</a><a href="#skill-catalog">Skills</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#research-register">Research</a><a href="#resources">Resources</a></div></div>
 <div class="layout">
 <aside><input type="search" id="query" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search the guide" aria-label="Search the guide" aria-keyshortcuts="/ Control+K"><select aria-label="Go to chapter"></select>
 <nav aria-label="Chapters">
@@ -151,6 +155,7 @@ input,select,textarea{font-size:16px}
 </main>
 </div>
 </div>
+<p id="announcer" role="status"></p>
 <dialog class="manual" aria-label="Copy manually"><div class="row"><b>Copy manually</b><button>Close</button></div><textarea readonly aria-label="Text to copy"></textarea></dialog>
 <script type="application/json" id="sources"><!--sources--></script>
 <script>

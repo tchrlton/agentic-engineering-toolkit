@@ -7,34 +7,18 @@
   const sources = JSON.parse($("#sources").textContent);
   const pager = $(".pager"), manual = $(".manual");
   const markdown = parts => parts.map(([, md]) => md.trimEnd()).join("\n\n");
-  function copyButton(label, value) {
-    const button = document.createElement("button");
-    button.textContent = label;
-    button.dataset.copy = value;
-    return button;
-  }
   // Keep interactive fields local to this page and derive their labels from the guide.
   const routes = JSON.parse($("#routes").textContent);
-  const chooser = document.createElement("select");
-  chooser.setAttribute("aria-label", "Preview a workflow");
-  chooser.style.display = "block";
-  const steps = document.createElement("ol");
-  steps.setAttribute("aria-live", "polite");
-  for (const name of Object.keys(routes)) chooser.add(new Option(name, name));
+  const chooser = $("#run-a-workflow select"), steps = $("#run-a-workflow ol");
   chooser.onchange = () => {
     searchIndex.delete(steps.closest("article"));
-    steps.replaceChildren();
-    for (const step of routes[chooser.value]) {
+    steps.replaceChildren(...routes[chooser.value].map((step) => {
       const item = document.createElement("li");
-      item.textContent = Array.isArray(step) ? "In parallel: " + step.join(" + ") :
-        step === "approval" ? "Pause for the owner's decision" : step;
-      steps.append(item);
-    }
+      item.textContent = step;
+      return item;
+    }));
   };
-  const preview = document.createElement("label");
-  preview.textContent = "Preview the steps in a workflow";
-  preview.append(chooser);
-  $("#run-a-workflow h2").before(preview, steps);
+  // A browser can restore an earlier choice after Back or a reload.
   chooser.onchange();
 
   const library = $("#resources");
@@ -105,15 +89,6 @@
   filterResearch();
 
   const trials = $("#evaluating-a-skill table");
-  for (const row of trials.tBodies[0].rows) {
-    for (const cell of [...row.cells].slice(1)) {
-      const field = document.createElement("textarea");
-      field.rows = 1;
-      field.setAttribute("aria-label", row.cells[0].textContent + ", " + cell.dataset.label);
-      cell.append(field);
-    }
-  }
-  trials.parentElement.after(copyButton("Copy trial results", "trials"));
   // While searching, the address to return to and the scroll position there.
   let searching = null, lastHash = location.hash;
   for (const a of links) select.add(new Option(a.textContent, a.hash));
@@ -287,6 +262,7 @@
   if (matchMedia("(hover:hover)").matches) query.placeholder = "Search, or press /";
   select.addEventListener("change", () => { location.hash = select.value; });
   manual.querySelector("button").onclick = () => manual.close();
+  const announcer = $("#announcer");
   const labels = new WeakMap(), resets = new WeakMap();
   document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-copy]");
@@ -314,6 +290,9 @@
     try {
       await navigator.clipboard.writeText(value);
       setLabel("Copied");
+      // The button may have a fixed label, so say it separately. Clearing first repeats it on a second press.
+      announcer.textContent = "";
+      setTimeout(() => { announcer.textContent = "Copied"; }, 50);
     } catch {
       const field = manual.querySelector("textarea");
       field.value = value;
