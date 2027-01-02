@@ -7,62 +7,20 @@
   const sources = JSON.parse($("#sources").textContent);
   const pager = $(".pager"), manual = $(".manual");
   const markdown = parts => parts.map(([, md]) => md.trimEnd()).join("\n\n");
-  function copyButton(label, value) {
-    const button = document.createElement("button");
-    button.textContent = label;
-    button.dataset.copy = value;
-    return button;
-  }
-  articles.forEach((article, index) => {
-    const tools = document.createElement("div");
-    tools.className = "tools";
-    tools.textContent = article.querySelector(".group").textContent + "  /  " + (index + 1) + " of " + articles.length;
-    tools.append(copyButton("Copy chapter", "chapter"));
-    article.prepend(tools);
-    sources[article.id].forEach(([file], i) => {
-      const button = copyButton(file, "path");
-      button.className = "path";
-      button.title = "Copy repository path";
-      button.setAttribute("aria-label", "Copy path " + file);
-      const container = i ? article.querySelectorAll("section")[i - 1] : article;
-      container.querySelector("h1,h2").after(button);
-    });
-  });
-
   // Keep interactive fields local to this page and derive their labels from the guide.
   const routes = JSON.parse($("#routes").textContent);
-  const chooser = document.createElement("select");
-  chooser.setAttribute("aria-label", "Preview a workflow");
-  chooser.style.display = "block";
-  const steps = document.createElement("ol");
-  steps.setAttribute("aria-live", "polite");
-  for (const name of Object.keys(routes)) chooser.add(new Option(name, name));
+  const chooser = $("#run-a-workflow select"), steps = $("#run-a-workflow ol");
   chooser.onchange = () => {
     searchIndex.delete(steps.closest("article"));
-    steps.replaceChildren();
-    for (const step of routes[chooser.value]) {
+    steps.replaceChildren(...routes[chooser.value].map((step) => {
       const item = document.createElement("li");
-      item.textContent = Array.isArray(step) ? "In parallel: " + step.join(" + ") :
-        step === "approval" ? "Pause for the owner's decision" : step;
-      steps.append(item);
-    }
+      item.textContent = step;
+      return item;
+    }));
   };
-  const preview = document.createElement("label");
-  preview.textContent = "Preview the steps in a workflow";
-  preview.append(chooser);
-  $("#run-a-workflow h2").before(preview, steps);
+  // A browser can restore an earlier choice after Back or a reload.
   chooser.onchange();
 
-  const list = $("#getting-started ol");
-  if (list) {
-    list.className = "checklist";
-    for (const item of list.children) {
-      const label = document.createElement("label"), box = document.createElement("input");
-      box.type = "checkbox";
-      label.append(box, ...item.childNodes);
-      item.append(label);
-    }
-  }
   const library = $("#resources");
   const filter = document.createElement("input");
   filter.type = "search";
@@ -131,17 +89,20 @@
   filterResearch();
 
   const trials = $("#evaluating-a-skill table");
-  for (const row of trials.tBodies[0].rows) {
-    for (const cell of [...row.cells].slice(1)) {
-      const field = document.createElement("textarea");
-      field.rows = 1;
-      field.setAttribute("aria-label", row.cells[0].textContent + ", " + cell.dataset.label);
-      cell.append(field);
-    }
-  }
-  trials.parentElement.after(copyButton("Copy trial results", "trials"));
+  // While searching, the address to return to and the scroll position there.
+  let searching = null, lastHash = location.hash;
   for (const a of links) select.add(new Option(a.textContent, a.hash));
+  const narrow = matchMedia("(width < 960px)");
+  const siteTitle = document.title, sidebar = $("nav");
+  // Scroll the sidebar only, and only when the link is out of view.
+  function revealCurrent(link) {
+    const box = sidebar.getBoundingClientRect(), at = link.getBoundingClientRect();
+    const top = Math.max(box.top, 0), bottom = Math.min(box.bottom, innerHeight);
+    if (at.top < top || at.bottom > bottom) sidebar.scrollTop += at.top - (top + bottom - at.height) / 2;
+  }
   function show(focus) {
+    searching = null;
+    lastHash = location.hash;
     let id = location.hash.slice(1);
     try { id = decodeURIComponent(id); } catch { id = ""; }
     const current = articles.find((a) => a.id === id.split("/")[0]) || articles[0];
@@ -160,75 +121,157 @@
     for (const a of articles) a.hidden = a !== current;
     for (const a of links) a.hash === "#" + current.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     select.value = "#" + current.id;
+    document.title = (index ? current.querySelector("h1").textContent + " · " : "") + siteTitle;
     const target = id.includes("/") && document.getElementById(id);
     if (target && current === register) { topic.value = ""; stage.selectedIndex = 0; filterResearch(); }
     if (target) target.scrollIntoView();
-    else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
+    // Without the sidebar, the header fills a phone. Start at the search box, just above the chapter.
+    else if (focus) { scrollTo(0, narrow.matches ? $(".layout").getBoundingClientRect().top + scrollY : 0); current.querySelector("h1").focus({ preventScroll: true }); }
+    revealCurrent(links[index]);
   }
   // Index on first search. Filters hide blocks but leave their text searchable.
-  function searchBlocks(article) {
+  function chapterSections(article) {
     if (searchIndex.has(article)) return searchIndex.get(article);
-    const blocks = [];
-    const chapter = article.querySelector("h1").textContent;
-    let label = chapter, anchor = article.id;
-    for (const el of article.querySelectorAll("h1,h2,h3,p:not(.group),li,tr,pre,.path")) {
+    const chapter = article.querySelector("h1").textContent, sections = [];
+    for (const el of article.querySelectorAll("h1,h2,h3,h4,p:not(.group),li,tr,pre,.path")) {
       if (/^H/.test(el.tagName)) {
-        const heading = el.textContent;
-        label = chapter === heading ? chapter : chapter + ": " + heading;
-        anchor = el.id || article.id;
+        const heading = el.textContent === chapter ? "" : el.textContent;
+        sections.push({ chapter, heading, anchor: el.id || article.id, blocks: [] });
+      } else {
+        const content = el.cells ? Array.from(el.cells, c => c.textContent).join(" · ") : el.textContent;
+        const text = content.replace(/\s+/g, " ").trim();
+        // A path is searchable but tells a reader little, so text comes first in the excerpt.
+        el.matches(".path") ? sections.at(-1).path = text : sections.at(-1).blocks.push(text);
       }
-      const content = el.cells ? Array.from(el.cells, c => c.textContent).join(" · ") : el.textContent;
-      const text = content.replace(/\s+/g, " ");
-      blocks.push({ label, anchor, text, lower: text.toLowerCase() });
     }
-    searchIndex.set(article, blocks);
-    return blocks;
+    for (const section of sections) if (section.path) section.blocks.push(section.path);
+    searchIndex.set(article, sections);
+    return sections;
   }
-  function search() {
-    const term = query.value.trim().toLowerCase();
-    if (!term) return show(false);
+  const summary = document.createElement("p"), hits = document.createElement("div"), more = document.createElement("button");
+  summary.setAttribute("role", "status");
+  results.append(summary, hits, more);
+  function highlight(el, text, words) {
+    for (const [part, match] of matchParts(text, words)) {
+      if (!match) { el.append(part); continue; }
+      const mark = document.createElement("mark");
+      mark.textContent = part;
+      el.append(mark);
+    }
+    return el;
+  }
+  function addResults(sections, words) {
+    for (const { chapter, heading, anchor, blocks } of sections) {
+      const link = document.createElement("a");
+      link.href = "#" + anchor;
+      highlight(link, heading ? chapter + " › " + heading : chapter, words);
+      link.append(highlight(document.createElement("span"), excerpt(blocks, words), words));
+      hits.append(link);
+    }
+  }
+  function search(limit = 30) {
+    const term = query.value.trim(), words = queryWords(term);
+    const found = findSections(articles.flatMap(chapterSections), words);
     for (const a of articles) a.hidden = true;
     results.hidden = false;
     pager.hidden = true;
-    results.replaceChildren();
-    // One result per matching block, grouped by chapter order.
-    let count = 0, displayed = 0;
-    for (const a of articles) {
-      let shown = 0;
-      for (const { label, anchor, text, lower } of searchBlocks(a)) {
-        const at = lower.indexOf(term);
-        if (at < 0) continue;
-        count++;
-        if (++shown > 5) continue;
-        displayed++;
-        const link = document.createElement("a"), detail = document.createElement("span");
-        link.href = "#" + anchor;
-        link.textContent = label;
-        detail.textContent = (at > 60 ? "…" : "") + text.slice(Math.max(0, at - 60), at + 140);
-        link.append(detail);
-        results.append(link);
-      }
-    }
-    const summary = document.createElement("p");
-    summary.setAttribute("role", "status");
-    summary.textContent = count ? count + (count === 1 ? " match" : " matches") : "No matches. Try a shorter phrase.";
-    if (displayed < count) summary.textContent += ". Showing the first five per chapter. Narrow the search for more.";
-    results.prepend(summary);
+    hits.replaceChildren();
+    addResults(found.slice(0, limit), words);
+    summary.textContent = found.length ? found.length + (found.length === 1 ? " result" : " results") : "No results for “" + term + "”.";
+    more.hidden = found.length > 0 && found.length <= limit;
+    more.textContent = found.length ? "Show all " + found.length : "Clear search";
+    more.onclick = found.length ? () => {
+      addResults(found.slice(limit), words);
+      more.hidden = true;
+      hits.children[limit].focus();
+    } : () => { clearSearch(); query.focus(); };
   }
-  addEventListener("hashchange", () => { query.value = ""; show(true); });
-  // A result can point at the page already in the address bar, which fires no hashchange.
-  document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')?.hash === location.hash) { query.value = ""; show(true); } });
-  query.addEventListener("input", search);
-  query.addEventListener("keydown", (e) => { if (e.key === "Escape") { query.value = ""; show(false); } });
-  select.addEventListener("change", () => { query.value = ""; location.hash = select.value; show(true); });
+  // The address is ?q=words for a search and #chapter for a chapter. A sandboxed copy may refuse the change.
+  function setAddress(method, term, hash, state = null) {
+    const params = new URLSearchParams(location.search);
+    term ? params.set("q", term) : params.delete("q");
+    try { history[method](state, "", location.pathname + (params.size ? "?" + params : "") + hash); } catch {}
+  }
+  function clearSearch() {
+    const before = searching;
+    query.value = "";
+    if (!before) return;
+    setAddress("replaceState", "", before.hash);
+    show(false);
+    scrollTo(0, before.y);
+  }
+  query.addEventListener("input", () => {
+    const term = query.value.trim();
+    if (!term) return clearSearch();
+    setAddress(searching ? "replaceState" : "pushState", term, "");
+    searching ??= { hash: lastHash, y: scrollY };
+    search();
+    // Keep the best result in view without moving a page that already shows it.
+    const top = results.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight / 3) scrollTo(0, $(".layout").getBoundingClientRect().top + scrollY);
+  });
+  function route() {
+    const term = new URLSearchParams(location.search).get("q")?.trim();
+    if (term && !location.hash) {
+      query.value = term;
+      searching ??= { hash: lastHash, y: 0 };
+      const { y = 0, opened = -1 } = history.state ?? {};
+      search(opened < 30 ? 30 : Infinity);
+      hits.children[opened]?.focus({ preventScroll: true });
+      scrollTo(0, y);
+      return;
+    }
+    query.value = "";
+    if (term) setAddress("replaceState", "", location.hash);
+    show(true);
+  }
+  // Following a link, Back and Forward all arrive here. Wait until the browser has done its own scrolling,
+  // or it moves a chapter shown too early. hashchange is no use: it skips a move between ?q= and a chapter.
+  addEventListener("popstate", () => setTimeout(route));
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (!link) return;
+    // Remember the place in the results for Back.
+    if (searching && link.parentElement === hits)
+      setAddress("replaceState", query.value.trim(), "", { y: scrollY, opened: [...hits.children].indexOf(link) });
+    // The link can point at the address already shown, which fires no event.
+    if (link.hash === location.hash) show(true);
+  });
+  query.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "Escape") clearSearch();
+    if (e.key === "Enter" && searching) hits.firstElementChild?.click();
+  });
+  // Down goes from the box into the results, and Up comes back.
+  $(".layout").addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], stops = [query, ...hits.children];
+    const at = stops.indexOf(document.activeElement);
+    if (!step || !searching || at < 0 || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (at === 0 && step < 0) return;
+    e.preventDefault();
+    stops[at + step]?.focus();
+  });
+  document.addEventListener("keydown", (e) => {
+    const combo = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k";
+    const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input,textarea,select");
+    if (manual.open || (!combo && !slash)) return;
+    e.preventDefault();
+    query.focus();
+    query.select();
+  });
+  if (matchMedia("(hover:hover)").matches) query.placeholder = "Search, or press /";
+  select.addEventListener("change", () => { location.hash = select.value; });
   manual.querySelector("button").onclick = () => manual.close();
-  const labels = new WeakMap();
+  const announcer = $("#announcer");
+  const labels = new WeakMap(), resets = new WeakMap();
   document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-copy]");
     if (!button) return;
     if (!labels.has(button)) labels.set(button, button.textContent);
     const original = labels.get(button);
     function setLabel(text) {
+      // Keep the width, so nothing beside the button moves.
+      button.style.minWidth = text === original ? "" : button.getBoundingClientRect().width + "px";
       button.textContent = text;
       if (button.dataset.copy === "path") searchIndex.delete(button.closest("article"));
     }
@@ -247,13 +290,21 @@
     try {
       await navigator.clipboard.writeText(value);
       setLabel("Copied");
+      // The button may have a fixed label, so say it separately. Clearing first repeats it on a second press.
+      announcer.textContent = "";
+      setTimeout(() => { announcer.textContent = "Copied"; }, 50);
     } catch {
       const field = manual.querySelector("textarea");
       field.value = value;
       manual.showModal();
       field.select();
     }
-    setTimeout(() => setLabel(original), 1600);
+    // A second press starts the message again, so the first timer must not end it early.
+    clearTimeout(resets.get(button));
+    resets.set(button, setTimeout(() => setLabel(original), 1600));
   });
-  show(false);
+  if (new URLSearchParams(location.search).has("q")) route();
+  else show(false);
+  document.documentElement.classList.remove("linked");
+  $("#linked")?.remove();
 })();
