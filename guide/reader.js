@@ -117,6 +117,7 @@
   // While searching, the address to return to and the scroll position there.
   let searching = null, lastHash = location.hash;
   for (const a of links) select.add(new Option(a.textContent, a.hash));
+  const narrow = matchMedia("(width < 960px)");
   const siteTitle = document.title, sidebar = $("nav");
   // Scroll the sidebar only, and only when the link is out of view.
   function revealCurrent(link) {
@@ -149,7 +150,8 @@
     const target = id.includes("/") && document.getElementById(id);
     if (target && current === register) { topic.value = ""; stage.selectedIndex = 0; filterResearch(); }
     if (target) target.scrollIntoView();
-    else if (focus) { scrollTo(0, 0); current.querySelector("h1").focus({ preventScroll: true }); }
+    // Without the sidebar, the header fills a phone. Start at the search box, just above the chapter.
+    else if (focus) { scrollTo(0, narrow.matches ? $(".layout").getBoundingClientRect().top + scrollY : 0); current.querySelector("h1").focus({ preventScroll: true }); }
     revealCurrent(links[index]);
   }
   // Index on first search. Filters hide blocks but leave their text searchable.

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1f1c">
 <title>Agentic Engineering Toolkit</title>
 <link rel="alternate" type="text/plain" href="llms.txt" title="Markdown index for agents">
 <style>
@@ -18,7 +20,7 @@ nav{overflow:auto;min-height:0;margin:8px -3px 0;padding:3px 3px 170px;scroll-pa
 aside input{flex:none}
 nav p{margin:16px 0 4px 10px;font-size:13px;color:var(--sub)}
 nav a{display:block;padding:6px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:15px}
-nav a:hover{background:var(--soft)}
+@media(hover:hover) and (pointer:fine){nav a:hover{background:var(--soft)}}
 nav a[aria-current]{background:var(--tint);color:var(--brand);font-weight:600}
 input,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 11px}
 input,select{width:100%}
@@ -33,7 +35,7 @@ code,pre{font-family:var(--mono);font-size:.9em}code{background:var(--tint);bord
 .code{position:relative;margin:0 0 18px;background:var(--soft);border-radius:9px}
 .code pre{margin:0;padding:16px 84px 16px 16px;white-space:pre-wrap;line-height:1.5}
 .code button{position:absolute;top:9px;right:9px;font-size:13px;padding:4px 10px;cursor:pointer;background:var(--page)}
-.code button:hover{border-color:var(--brand)}
+@media(hover:hover) and (pointer:fine){.code button:hover{border-color:var(--brand)}}
 .table{overflow-x:auto}
 table{overflow-wrap:normal;border-collapse:collapse;width:100%;font-size:15px;line-height:1.45;margin:0 0 20px}
 th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
@@ -63,7 +65,7 @@ header{padding:24px 0 16px;border:0}
 .label,.tools,.shortcuts,button,.pager{font:500 14px/1.4 system-ui,sans-serif;letter-spacing:normal}
 .label{display:block;font-size:12px;color:var(--sub);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}
 button{cursor:pointer;background:var(--page)}
-button:hover,.shortcuts a:hover,.pager a:hover{background:var(--tint);color:var(--brand)}
+@media(hover:hover) and (pointer:fine){button:hover,.shortcuts a:hover,.pager a:hover{background:var(--tint);color:var(--brand)}}
 header button{background:var(--brand);color:var(--page);border-color:var(--brand)}
 .shortcuts{border-block:1px solid var(--line);padding:8px 0;gap:4px}
 .shortcuts a,.pager a{padding:7px 10px;border-radius:7px;text-decoration:none}
@@ -86,6 +88,23 @@ th{background:var(--soft)}th,td{padding:10px}
 @media(max-width:760px){header{padding:16px 0}.symbol{width:34px;height:34px;padding:5px}.row{flex-wrap:nowrap}.layout{padding-top:10px}aside{margin-bottom:14px}td{padding:4px 0}}
 @media print{button,.shortcuts,.pager,.filter,.tools,.manual,#results{display:none!important}.group{display:block}}
 
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,select,label{touch-action:manipulation}
+button,.shortcuts a,.pager a,nav a,#results a{-webkit-tap-highlight-color:transparent}
+button{user-select:none;-webkit-user-select:none}
+button:active,.shortcuts a:active,.pager a:active,nav a:active,#results a:active{background:var(--tint)}
+header button:active{background:var(--ink)}
+/* Below the sidebar width, keep the shortcuts on one row that scrolls sideways. */
+@media(width < 960px){.shortcuts{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:6px 3px}.shortcuts a{flex:none}}
+@media(pointer:coarse){
+.shortcuts{scrollbar-width:none}
+.shortcuts a,.pager a,nav a{min-height:44px;display:flex;align-items:center}
+header button,aside select,#results button{min-height:44px}
+.tools button,.path,.code button{min-height:40px}
+.code button{top:4px;right:4px}
+input,select,textarea{font-size:16px}
+}
+
 .research-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
 .research-controls input{flex:2 1 200px;min-width:0}
 .research-controls select{display:block;flex:1 1 155px;margin:0}
@@ -107,7 +126,7 @@ th{background:var(--soft)}th,td{padding:10px}
 </header>
 <div class="shortcuts"><a href="#what-you-can-run">Overview</a><a href="#run-a-workflow">Workflows</a><a href="#evaluate-an-agent">Evals</a><a href="#skill-catalog">Skills</a><a href="#architecture-brief">Decision brief</a><a href="#handoff">Handoff</a><a href="#research-register">Research</a><a href="#resources">Resources</a></div>
 <div class="layout">
-<aside><input type="search" id="query" placeholder="Search the guide" aria-label="Search the guide" aria-keyshortcuts="/ Control+K"><select aria-label="Go to chapter"></select>
+<aside><input type="search" id="query" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search the guide" aria-label="Search the guide" aria-keyshortcuts="/ Control+K"><select aria-label="Go to chapter"></select>
 <nav aria-label="Chapters">
 <!--nav-->
 </nav></aside>
